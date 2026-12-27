@@ -482,3 +482,5 @@ h1,h2,h3,.hero-title,.sec-head h2{max-width:100%;overflow-wrap:anywhere;word-bre
 .pdp-plaque{background:var(--ink);margin-top:14px;height:170px;display:grid;place-items:center;position:relative;overflow:hidden}
 .pdp-plaque .mark3d{position:static;width:150px;height:150px;aspect-ratio:1}
 @media (max-width:560px){ .pdp-plaque{height:150px} .pdp-plaque .mark3d{width:132px;height:132px} }
+
+.pdp-plaque .stage-canvas{width:100%;height:100%;display:block}

@@ -1,6 +1,6 @@
-import { DICT } from './i18n.js?v=20261227xg';
-import { PRODUCTS, byId, priceFor, freeShipping, UNIT, WAS, CURRENCY_AR, CURRENCY_EN, SIZES } from './data.js?v=20261227xg';
-import { PHONE_DISPLAY, PHONE_TEL } from './config.js?v=20261227xg';
+import { DICT } from './i18n.js?v=20261227xh';
+import { PRODUCTS, byId, priceFor, freeShipping, UNIT, WAS, CURRENCY_AR, CURRENCY_EN, SIZES } from './data.js?v=20261227xh';
+import { PHONE_DISPLAY, PHONE_TEL } from './config.js?v=20261227xh';
 
 export { PRODUCTS, byId, priceFor, freeShipping, UNIT, WAS, SIZES, PHONE_DISPLAY, PHONE_TEL };
 
