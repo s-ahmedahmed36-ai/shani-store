@@ -54,7 +54,14 @@ export async function mount(host, opts = {}){
     mark = gltf.scene;
   } catch { renderer.dispose(); host.classList.remove('is-live'); return null; }
 
-  mark.traverse(o => { if (o.isMesh){ o.material = brass; o.frustumCulled = false; } });
+  mark.traverse(o => {
+    if (o.isMesh){
+      // the file carries positions only, so the metal has no normals to light until we compute them
+      if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+      o.material = brass;
+      o.frustumCulled = false;
+    }
+  });
 
   // normalise: centre on the origin, 2.4 units wide
   const box = new THREE.Box3().setFromObject(mark);
