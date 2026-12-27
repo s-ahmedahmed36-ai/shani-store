@@ -361,3 +361,10 @@ table.tbl .ref{font-weight:600;letter-spacing:.04em;direction:ltr;white-space:no
   .hero .wrap{overflow:hidden}
   .hero-sub{font-size:.98rem}
 }
+/* stop any single wide element from giving the phone a horizontal scroll */
+html,body{max-width:100%;overflow-x:hidden}
+@media (max-width:900px){
+  .hero .wrap{padding-inline:clamp(16px,5vw,24px)!important}
+  .hero-title{overflow-wrap:anywhere;word-break:break-word}
+  .hero-grid>*{min-width:0}
+}
