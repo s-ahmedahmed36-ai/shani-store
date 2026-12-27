@@ -320,3 +320,24 @@ table.tbl .ref{font-weight:600;letter-spacing:.04em;direction:ltr;white-space:no
 @media(prefers-reduced-motion:reduce){[data-rv]{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 .skel{background:linear-gradient(90deg,var(--paper-2) 25%,#EDE9E2 37%,var(--paper-2) 63%);background-size:400% 100%;animation:sk 1.4s infinite}
 @keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+/* ---------- the 3D stage: real geometry, with the photograph as the fallback ---------- */
+.hero-img{position:relative;overflow:hidden}
+.stage3d{position:absolute;inset:0;z-index:1;pointer-events:auto}
+.stage3d .stage-canvas{display:block;width:100%;height:100%}
+.hero-img:has(.stage3d.is-live) img{opacity:0;transition:opacity .8s ease}
+.hero-img .tag{z-index:2}
+
+/* ---------- depth on the cards: perspective, tilt, parallax ---------- */
+.grid{perspective:1200px}
+.card{transition:transform .55s cubic-bezier(.2,.7,.2,1), box-shadow .55s ease;transform-style:preserve-3d;will-change:transform}
+.card .ph{overflow:hidden}
+.card .ph img{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover) and (pointer:fine){
+  .card:hover{transform:translateY(-8px) rotateX(2.2deg) rotateY(-1.2deg);box-shadow:0 26px 60px rgba(12,10,8,.14)}
+  .card:hover .ph img{transform:scale(1.07) translateY(-6px)}
+}
+@media (prefers-reduced-motion: reduce){
+  .card,.card .ph img{transition:none}
+  .card:hover{transform:none}
+}

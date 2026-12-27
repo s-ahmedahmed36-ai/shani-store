@@ -65,8 +65,9 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { byId, money, t, lang, renderChrome, reveal, getCart, cartTotals, clearCart, toast, sb, hasBackend, currentUser, PHONE_DISPLAY } from './js/core.js';
+import { byId, money, t, lang, renderChrome, reveal, getCart, cartTotals, clearCart, toast, PHONE_DISPLAY } from './js/core.js';
 import { METHODS } from './js/data.js';
+import { placeOrder, currentUser, configured } from './js/db.js';
 renderChrome('');
 const T = k => t(k);
 let method = 'instapay';
@@ -95,9 +96,7 @@ async function prefill(){
   try {
     const u = await currentUser();
     if (!u) return;
-    const md = u.user_metadata || {};
-    if (md.full_name) document.getElementById('name').value = md.full_name;
-    if (md.phone) document.getElementById('phone').value = md.phone;
+    if (u.displayName) document.getElementById('name').value = u.displayName;
     if (u.email) document.getElementById('email').value = u.email;
   } catch {}
 }
@@ -110,21 +109,17 @@ async function place(){
   if (!/^01[0125][0-9]{8}$/.test(phone)){ err.textContent = T('co_phone_bad'); return; }
   const c = getCart();
   if (!c.length){ location.href = 'cart.html'; return; }
-  if (!hasBackend()){ err.textContent = T('error'); return; }
+  if (!configured()){ err.textContent = T('error'); return; }
   const btn = document.getElementById('place');
   btn.disabled = true; btn.textContent = T('co_placing');
   try {
-    const client = await sb();
-    const u = await currentUser();
-    const payload = {
-      customer: { name, phone, email: g('email'), city, address: addr, notes: g('notes'), lang },
+    const res = await placeOrder({
+      customer: { name, phone, email: g('email'), city, address: addr, notes: g('notes') },
       items: c.map(l => ({ id: l.id, size: l.size, qty: l.qty })),
-      payment_method: method,
-      user_id: u ? u.id : null
-    };
-    const { data, error } = await client.rpc('create_order', { payload });
-    if (error) throw error;
-    const ref = data && (data.ref || data.order_ref);
+      paymentMethod: method,
+      lang
+    });
+    const ref = res && res.ref;
     if (!ref) throw new Error('no ref');
     clearCart();
     location.href = 'order.html?ref=' + encodeURIComponent(ref);

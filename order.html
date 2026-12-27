@@ -79,7 +79,8 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { money, t, lang, renderChrome, reveal, sb, hasBackend, PHONE_DISPLAY, PHONE_TEL, fmtDate } from './js/core.js';
+import { money, t, lang, renderChrome, reveal, PHONE_DISPLAY, PHONE_TEL, fmtDate } from './js/core.js';
+import { getOrder, configured } from './js/db.js';
 renderChrome('');
 const ref = new URLSearchParams(location.search).get('ref') || '';
 const $ = id => document.getElementById(id);
@@ -88,25 +89,22 @@ const MKEY = { instapay:'m_instapay', vodafone:'m_vodafone', fawry:'m_fawry', no
 function fail(){ $('loading').classList.add('hidden'); $('notfound').classList.remove('hidden'); }
 
 async function load(){
-  if (!ref || !hasBackend()) return fail();
+  if (!ref || !configured()) return fail();
   let out;
   try {
-    const client = await sb();
-    const { data, error } = await client.rpc('get_order', { p_ref: ref });
-    if (error) throw error;
-    out = data;
+    out = await getOrder(ref);
   } catch (e){ console.error(e); return fail(); }
   if (!out || !out.order) return fail();
   const o = out.order, items = out.items || [], st = out.settings || {};
   $('loading').classList.add('hidden'); $('view').classList.remove('hidden');
   $('ref').textContent = o.ref;
   $('status').textContent = t('st_' + o.status); $('status').className = 'status-pill ' + o.status;
-  $('ohead').textContent = (lang === 'ar' ? 'شكرًا ' : 'Thank you, ') + (o.customer_name || '').split(' ')[0];
+  $('ohead').textContent = (lang === 'ar' ? 'شكرًا ' : 'Thank you, ') + ((o.customer && o.customer.name) || '').split(' ')[0];
   $('items').innerHTML = items.map(i => `<div class="sum-line"><span>${lang==='ar'?i.title_ar:i.title_en} <span class="muted tiny">· ${i.size} × ${i.qty}</span></span><span class="num">${money(i.line_total)}</span></div>`).join('');
   $('sub').textContent = money(o.subtotal);
   $('ship').textContent = o.shipping === 0 ? t('cart_ship_free') : t('cart_ship_later');
   $('total').textContent = money(o.total);
-  $('addr').textContent = [o.customer_name, o.phone, o.address, o.city].filter(Boolean).join('\n');
+  $('addr').textContent = [o.customer && o.customer.name, o.customer && o.customer.phone, o.customer && o.customer.address, o.customer && o.customer.city].filter(Boolean).join('\n');
   $('method').textContent = t(MKEY[o.payment_method] || 'm_none');
   $('phonelbl').textContent = st.phone || PHONE_DISPLAY;
   $('call').href = 'tel:' + (st.phone ? '+2' + String(st.phone).replace(/^0/,'') : PHONE_TEL);

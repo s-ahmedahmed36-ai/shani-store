@@ -35,6 +35,7 @@
       </div>
       <div class="hero-img">
         <img src="assets/img/hero-black.jpg" alt="SHANI Mahareb black hoodie" fetchpriority="high">
+        <div class="stage3d" id="stage3d" aria-hidden="true"></div>
         <div class="tag"><span class="eyebrow gold">Mahareb · محارب</span><b data-i18n="tagline"></b></div>
       </div>
     </div>
@@ -132,6 +133,11 @@ function card(p){
 }
 document.getElementById('grid').innerHTML = PRODUCTS.map(card).join('');
 reveal();
+// the sword is real geometry on the ad's black stage; on a weak device the photograph stays
+import('./js/hero3d.js').then(m => {
+  const host = document.getElementById('stage3d');
+  if (host) m.mount(host).catch(() => {});
+}).catch(() => {});
 </script>
 </body>
 </html>

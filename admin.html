@@ -18,9 +18,9 @@
       <div class="panel" style="margin-top:22px">
         <div class="eyebrow gold" data-i18n="adm_login"></div>
         <div class="form" style="margin-top:16px">
-          <div class="field"><label for="aemail" data-i18n="acc_email"></label><input class="inp" id="aemail" type="email" dir="ltr"></div>
-          <button class="btn gold wide" id="sendcode" type="button" data-i18n="adm_send_code"></button>
-          <div class="field hidden" id="otpRow"><label for="otp" data-i18n="adm_otp"></label><input class="inp" id="otp" inputmode="numeric" dir="ltr" autocomplete="one-time-code"></div>
+          <div class="field"><label for="aemail" data-i18n="acc_email"></label><input class="inp" id="aemail" type="email" dir="ltr" autocomplete="username"></div>
+          <div class="field"><label for="otp" data-i18n="acc_pass"></label><input class="inp" id="otp" type="password" dir="ltr" autocomplete="current-password"></div>
+          <button class="btn gold wide" id="sendcode" type="button" data-i18n="acc_login"></button>
           <div class="err-txt" id="aerr"></div>
         </div>
       </div>
@@ -58,57 +58,43 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { t, lang, money, fmtDate, renderChrome, reveal, sb, hasBackend, toast } from './js/core.js';
+import { t, lang, money, fmtDate, renderChrome, reveal, toast } from './js/core.js';
+import { signIn, signOutUser, currentUser, isAdmin, adminOrders, updateOrderStatus, getSettings, saveSettings, configured } from './js/db.js';
 renderChrome('');
 const $ = id => document.getElementById(id);
 const STATUSES = ['new','confirmed','shipped','delivered','cancelled'];
 let filter = 'all', rows = [];
 
 $('sendcode').onclick = async () => {
-  const email = $('aemail').value.trim(); if (!email) return;
+  const email = $('aemail').value.trim(), pass = $('otp').value;
+  if (!email || !pass) return;
   $('sendcode').disabled = true;
   try {
-    const c = await sb();
-    const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-    if (error) throw error;
-    $('otpRow').classList.remove('hidden'); $('otp').focus();
-    $('aerr').textContent = '';
-  } catch (e){ $('aerr').textContent = e.message || t('error'); }
+    await signIn(email, pass);
+    await boot();
+  } catch (e){ $('aerr').textContent = (e && e.code === 'auth/invalid-credential') ? t('adm_bad_login') : (e.message || t('error')); }
   finally { $('sendcode').disabled = false; }
 };
-$('otp').addEventListener('input', async (e) => {
-  const token = e.target.value.replace(/[^0-9]/g,''); if (token.length < 6) return;
-  try {
-    const c = await sb();
-    const { error } = await c.auth.verifyOtp({ email: $('aemail').value.trim(), token, type: 'email' });
-    if (error) throw error;
-    boot();
-  } catch (ex){ $('aerr').textContent = ex.message || t('error'); }
-});
-$('aout').onclick = async () => { const c = await sb(); await c.auth.signOut(); location.reload(); };
+$('aout').onclick = async () => { try { await signOutUser(); } catch {} location.reload(); };
 
 async function boot(){
-  if (!hasBackend()){ $('gate').classList.remove('hidden'); return; }
-  const c = await sb();
-  const { data: u } = await c.auth.getUser();
-  if (!u.user){ $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); return; }
-  const { data: ok } = await c.rpc('is_admin');
-  if (!ok){ $('gate').classList.remove('hidden'); $('aerr').textContent = t('adm_no_access'); return; }
+  if (!configured()){ $('gate').classList.remove('hidden'); $('aerr').textContent = t('error'); return; }
+  const u = await currentUser();
+  if (!u){ $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); return; }
+  let ok = false;
+  try { ok = await isAdmin(); } catch (e){ console.error(e); }
+  if (!ok){ $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); $('aerr').textContent = t('adm_no_access'); return; }
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
-  $('who').textContent = u.user.email || '';
+  $('who').textContent = u.email || '';
   loadOrders(); loadSettings();
 }
 async function loadOrders(){
-  const c = await sb();
-  const { data, error } = await c.from('orders')
-    .select('ref,created_at,customer_name,phone,city,status,total,payment_method,address,notes,items:order_items(title_ar,title_en,size,qty,line_total)')
-    .order('created_at', { ascending: false }).limit(200);
-  if (error){ console.error(error); return; }
-  rows = data || [];
+  try { rows = await adminOrders(200); }
+  catch (e){ console.error(e); toast(e.message || t('error'), true); return; }
   paintStats(); paintFilters(); paintTable();
 }
 function paintStats(){
-  const rev = rows.filter(r => r.status !== 'cancelled').reduce((a,r) => a + r.total, 0);
+  const rev = rows.filter(r => r.status !== 'cancelled').reduce((a,r) => a + (r.total||0), 0);
   const boxes = [[rows.length, t('adm_orders')], [rows.filter(r=>r.status==='new').length, t('st_new')],
     [rows.filter(r=>['confirmed','shipped'].includes(r.status)).length, t('st_confirmed')], [money(rev), t('order_total')]];
   $('stats').innerHTML = boxes.map(([v,k]) => `<div><b class="num">${v}</b><span>${k}</span></div>`).join('');
@@ -121,14 +107,16 @@ function paintTable(){
   const list = filter === 'all' ? rows : rows.filter(r => r.status === filter);
   const tb = $('tbl').querySelector('tbody');
   if (!list.length){ tb.innerHTML = `<tr><td colspan="6" class="muted">${t('adm_empty')}</td></tr>`; return; }
-  tb.innerHTML = list.map(r => `<tr data-ref="${r.ref}">
-    <td><div class="ref">${r.ref}</div><div class="tiny muted">${fmtDate(r.created_at)}</div></td>
-    <td><b>${r.customer_name}</b><div class="tiny muted" dir="ltr">${r.phone}</div><div class="tiny muted">${r.city||''}</div></td>
+  tb.innerHTML = list.map(r => {
+    const c = r.customer || {};
+    return `<tr data-ref="${r.ref}">
+    <td><div class="ref">${r.ref}</div><div class="tiny muted">${r.created_at ? fmtDate(r.created_at) : ''}</div></td>
+    <td><b>${c.name || ''}</b><div class="tiny muted" dir="ltr">${c.phone || ''}</div><div class="tiny muted">${c.city || ''}</div></td>
     <td class="small">${(r.items||[]).map(i=>`${lang==='ar'?i.title_ar:i.title_en} · ${i.size} × ${i.qty}`).join('<br>')}</td>
-    <td class="num">${money(r.total)}</td>
+    <td class="num">${money(r.total||0)}</td>
     <td class="small">${t('m_'+r.payment_method) || r.payment_method}</td>
     <td><select class="inp" data-status="${r.ref}" style="min-height:38px;height:38px;padding:4px 8px">${STATUSES.map(s=>`<option value="${s}" ${s===r.status?'selected':''}>${t('st_'+s)}</option>`).join('')}</select></td>
-  </tr>`).join('');
+  </tr>`; }).join('');
 }
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-f]');
@@ -136,26 +124,23 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', async e => {
   const s = e.target.closest('[data-status]'); if (!s) return;
-  const c = await sb();
-  const { error } = await c.from('orders').update({ status: s.value }).eq('ref', s.dataset.status);
-  if (error){ toast(error.message, true); return; }
+  try { await updateOrderStatus(s.dataset.status, s.value); }
+  catch (err){ toast(err.message || t('error'), true); return; }
   const r = rows.find(x => x.ref === s.dataset.status); if (r) r.status = s.value;
   paintStats(); toast(t('adm_saved'));
 });
 async function loadSettings(){
-  const c = await sb();
-  const { data } = await c.from('settings').select('*').eq('id', 1).maybeSingle();
   const f = $('settings');
-  if (data) ['instapay','vodafone','fawry','phone','note_ar','note_en'].forEach(k => { if (f[k]) f[k].value = data[k] || ''; });
+  let data = {};
+  try { data = await getSettings(); } catch {}
+  ['instapay','vodafone','fawry','phone','note_ar','note_en'].forEach(k => { if (f[k]) f[k].value = data[k] || ''; });
 }
 $('settings').addEventListener('submit', async e => {
   e.preventDefault();
-  const c = await sb(); const f = e.target;
-  const payload = { id: 1 };
+  const f = e.target, payload = {};
   ['instapay','vodafone','fawry','phone','note_ar','note_en'].forEach(k => payload[k] = f[k].value.trim());
-  payload.updated_at = new Date().toISOString();
-  const { error } = await c.from('settings').upsert(payload, { onConflict: 'id' });
-  toast(error ? error.message : t('adm_saved'), Boolean(error));
+  try { await saveSettings(payload); toast(t('adm_saved')); }
+  catch (err){ toast(err.message || t('error'), true); }
 });
 document.addEventListener('shani:lang', () => { paintStats(); paintFilters(); paintTable(); });
 boot(); reveal();
