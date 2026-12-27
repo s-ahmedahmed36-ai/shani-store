@@ -55,7 +55,7 @@ function shared(){
     mark.position.sub(box.getCenter(new THREE.Vector3()));
     const pivot = new THREE.Group();
     pivot.add(mark);
-    pivot.rotation.set(-10 * Math.PI / 180, 8 * Math.PI / 180, 22 * Math.PI / 180);
+    pivot.rotation.set(-14 * Math.PI / 180, 9 * Math.PI / 180, 46 * Math.PI / 180);
     scene.add(pivot);
 
     const sphere = new THREE.Box3().setFromObject(pivot).getBoundingSphere(new THREE.Sphere());
