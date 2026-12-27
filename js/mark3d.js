@@ -119,6 +119,10 @@ export async function mountMarks(hosts, opts = {}){
     let drew = false;
     for (const it of items){
       if (!it.seen) continue;
+      const r = it.host.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+      if (it.cv.width !== w || it.cv.height !== h){ it.cv.width = w; it.cv.height = h; }
       if (!reduce) pivot.rotation.y = 10 * Math.PI / 180 + Math.sin(t * 0.5 + it.phase) * 0.5;
       renderer.render(scene, cam);
       it.ctx.clearRect(0, 0, it.cv.width, it.cv.height);
