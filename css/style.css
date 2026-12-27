@@ -470,3 +470,10 @@ h1,h2,h3,.hero-title,.sec-head h2{max-width:100%;overflow-wrap:anywhere;word-bre
 .pdp-mark{top:8px;inset-inline-end:8px;width:30%;max-width:170px;aspect-ratio:1}
 .mark3d-cv{width:100%;height:100%;display:block}
 @media (max-width:560px){ .pdp-mark{width:34%;max-width:none} }
+
+/* the mark replaces the word in the badge: one gold element, in the place the card already reserves */
+.badge-mark{display:inline-grid;place-items:center;width:64px;height:64px;padding:5px;background:var(--ink);border:1px solid var(--gold)}
+.card .badge.badge-mark{background:var(--ink);border-color:var(--gold);padding:5px}
+.badge-mark .mark3d{position:static;width:100%;height:100%;aspect-ratio:1;inset:auto}
+.badge-mark .mark3d-cv{width:100%;height:100%;display:block}
+.pdp-mark{position:absolute;top:12px;inset-inline-end:12px;width:76px;height:76px;z-index:3}
