@@ -40,8 +40,10 @@ export async function mount(host, opts = {}){
   } catch {}
 
   // brass, with a bright rim so the edges catch the light like struck metal
-  const brass = new THREE.MeshStandardMaterial({ color: 0xC8A13A, metalness: 1.0, roughness: 0.14, envMapIntensity: 2.1 });
-  scene.add(new THREE.HemisphereLight(0xfff3d6, 0x14100a, 0.5));
+  const brass = new THREE.MeshStandardMaterial({ color: 0xD8AE45, metalness: 0.85, roughness: 0.3, envMapIntensity: 2.4, side: THREE.DoubleSide });
+  scene.add(new THREE.HemisphereLight(0xfff3d6, 0x14100a, 0.6));
+  scene.add(new THREE.AmbientLight(0xfff0d0, 0.75));
+  const face = new THREE.DirectionalLight(0xffffff, 3.4); face.position.set(0.6, 0.4, 6); scene.add(face);
   const key = new THREE.DirectionalLight(0xfff1cf, 3.0); key.position.set(2.6, 3.4, 4.6); scene.add(key);
   const strip = new THREE.DirectionalLight(0xffffff, 2.2); strip.position.set(-3.4, 0.8, 2.2); scene.add(strip);
   const rim = new THREE.DirectionalLight(0x9fb4ff, 1.8); rim.position.set(-2.4, -1.6, -3.6); scene.add(rim);
