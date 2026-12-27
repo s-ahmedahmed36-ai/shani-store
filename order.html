@@ -6,7 +6,7 @@
 <title>الأوردر — SHANI</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227l">
+<link rel="stylesheet" href="css/style.css?v=20261227m">
 </head>
 <body>
 <header id="hdr"></header>
@@ -79,9 +79,9 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { money, t, lang, renderChrome, reveal, PHONE_DISPLAY, PHONE_TEL, fmtDate } from './js/core.js';
-import { getOrder, configured } from './js/db.js';
-import { readLocal, summaryLines, waHref, payLabel } from './js/order.js';
+import { money, t, lang, renderChrome, reveal, PHONE_DISPLAY, PHONE_TEL, fmtDate } from './js/core.js?v=20261227x1';
+import { getOrder, configured } from './js/db.js?v=20261227x1';
+import { readLocal, summaryLines, waHref, payLabel } from './js/order.js?v=20261227x1';
 renderChrome('');
 const ref = new URLSearchParams(location.search).get('ref') || '';
 const $ = id => document.getElementById(id);

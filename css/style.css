@@ -428,3 +428,12 @@ h1,h2,h3{line-height:1.06;letter-spacing:-.022em}
 .tile.olive .nm{font-weight:900;font-size:clamp(1.5rem,3.4vw,2.1rem);letter-spacing:-.02em;line-height:1}
 .tile.olive .en{margin-top:8px;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,241,233,.72)}
 .tile.olive .soon{margin-top:16px;font-size:.72rem;letter-spacing:.1em;color:var(--gold);border-top:1px solid rgba(200,161,58,.28);padding-top:10px}
+
+/* no heading may run off its container, in either direction, at any width */
+h1,h2,h3,.hero-title,.sec-head h2{max-width:100%;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+.wrap{max-width:100%}
+@media (max-width:900px){
+  h1{font-size:clamp(1.75rem,7.6vw,2.6rem)}
+  h2{font-size:clamp(1.5rem,6.2vw,2.1rem)}
+  .hero-title{font-size:clamp(1.95rem,8.2vw,2.7rem)}
+}
