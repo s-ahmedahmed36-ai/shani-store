@@ -437,3 +437,14 @@ h1,h2,h3,.hero-title,.sec-head h2{max-width:100%;overflow-wrap:anywhere;word-bre
   h2{font-size:clamp(1.5rem,6.2vw,2.1rem)}
   .hero-title{font-size:clamp(1.95rem,8.2vw,2.7rem)}
 }
+/* the shop grid must collapse on a phone: three columns at 390 squeezes the cards and breaks the type */
+@media (max-width:900px){
+  .grid.p2,.grid.p3,.grid.p4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .card h3{font-size:.98rem}
+  .card .price b{font-size:.98rem}
+}
+@media (max-width:560px){
+  .grid.p2,.grid.p3,.grid.p4{grid-template-columns:1fr}
+  .card h3{font-size:1.06rem}
+  .card .price b{font-size:1.06rem}
+}
