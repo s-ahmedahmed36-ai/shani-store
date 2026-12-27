@@ -36,5 +36,4 @@ export function priceFor(n){
 }
 export const freeShipping = n => n >= 3;
 
-export const METHODS = ['cod','vodafone'];          // the only two that are true today
-export const METHODS_SOON = ['instapay','fawry'];    // shown, not selectable, until Alaa has accounts
+export const METHODS = ['cod','vodafone'];   // the only two that are true today
