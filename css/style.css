@@ -403,3 +403,28 @@ html,body{max-width:100%;overflow-x:hidden}
   .hero-copy{order:2}
   .hero-product{order:3;width:100%}
 }
+/* ---------- design lift: one rhythm across every screen ---------- */
+h1,h2,h3{line-height:1.06;letter-spacing:-.022em}
+.sec{padding-block:clamp(60px,8.5vw,116px)}
+.sec.tight{padding-block:clamp(44px,6vw,80px)}
+.sec-head h2{font-size:clamp(1.85rem,4vw,3.15rem);letter-spacing:-.028em;line-height:1.04}
+.sec-head p{max-width:54ch;line-height:1.9}
+.lead{line-height:1.85}
+.grid{gap:clamp(14px,2.2vw,26px)}
+.card .info{padding:18px 18px 20px;gap:14px}
+.card h3{font-size:1.06rem;letter-spacing:-.01em}
+.eyebrow{letter-spacing:.14em}
+.btn{letter-spacing:.01em}
+.panel{padding:clamp(20px,3vw,30px)}
+.form .field{margin-bottom:16px}
+.sum-line{padding-block:10px}
+.tbl td,.tbl th{padding:14px 12px}
+
+/* the olive card: a designed colour study, not a placeholder */
+.tile.olive{background:
+   radial-gradient(120% 90% at 30% 12%, #4a4a34 0%, #35351f 46%, #24241a 100%);
+  color:#F4F1E9;display:grid;place-items:center;text-align:center;padding:24px;position:relative;overflow:hidden}
+.tile.olive::before{content:"";position:absolute;inset:12px;border:1px solid rgba(200,161,58,.32);pointer-events:none}
+.tile.olive .nm{font-weight:900;font-size:clamp(1.5rem,3.4vw,2.1rem);letter-spacing:-.02em;line-height:1}
+.tile.olive .en{margin-top:8px;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,241,233,.72)}
+.tile.olive .soon{margin-top:16px;font-size:.72rem;letter-spacing:.1em;color:var(--gold);border-top:1px solid rgba(200,161,58,.28);padding-top:10px}
