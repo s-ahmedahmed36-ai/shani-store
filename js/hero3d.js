@@ -32,8 +32,15 @@ export async function mount(host, opts = {}){
   const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
   cam.position.set(0, 0, 7);
 
+  // metal needs something to reflect: a soft studio environment is what makes brass read as brass
+  try {
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  } catch {}
+
   // brass, with a bright rim so the edges catch the light like struck metal
-  const brass = new THREE.MeshStandardMaterial({ color: 0xC8A13A, metalness: 1.0, roughness: 0.11 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xC8A13A, metalness: 1.0, roughness: 0.14, envMapIntensity: 2.1 });
   scene.add(new THREE.HemisphereLight(0xfff3d6, 0x14100a, 0.5));
   const key = new THREE.DirectionalLight(0xfff1cf, 3.0); key.position.set(2.6, 3.4, 4.6); scene.add(key);
   const strip = new THREE.DirectionalLight(0xffffff, 2.2); strip.position.set(-3.4, 0.8, 2.2); scene.add(strip);
@@ -72,7 +79,7 @@ export async function mount(host, opts = {}){
     // frame the whole mark with air: fit both axes
     const vfov = cam.fov * Math.PI / 180;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * cam.aspect);
-    const z = Math.max(sphere.radius / Math.sin(vfov / 2), sphere.radius / Math.sin(hfov / 2)) * 1.22;
+    const z = Math.max(sphere.radius / Math.sin(vfov / 2), sphere.radius / Math.sin(hfov / 2)) * 1.02;
     cam.position.z = z;
     cam.updateProjectionMatrix();
   }

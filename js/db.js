@@ -1,7 +1,7 @@
 // SHANI — the single data module. Every page talks to the backend through this file only,
 // so moving to another backend later means rewriting this one module.
-import { priceFor, freeShipping, byId, UNIT } from './data.js?v=20261227x2';
-import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227x2';
+import { priceFor, freeShipping, byId, UNIT } from './data.js?v=20261227x3';
+import { FIREBASE_CONFIG } from './firebase-config.js?v=20261227x3';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.5';
 let _app = null, _auth = null, _db = null, _api = null;
