@@ -70,7 +70,7 @@ import { METHODS } from './js/data.js';
 import { buildOrder, saveLocal, waHref } from './js/order.js';
 renderChrome('');
 const T = k => t(k);
-let method = 'instapay';
+let method = 'cod';
 
 function paintSummary(){
   const c = getCart();
@@ -82,6 +82,14 @@ function paintSummary(){
   document.getElementById('sub').textContent = money(tt.list);
   document.getElementById('ship').textContent = tt.free ? T('cart_ship_free') : T('cart_ship_later');
   document.getElementById('total').textContent = money(tt.subtotal);
+  const disc = Math.max(0, (tt.list || 0) - (tt.subtotal || 0));
+  const srow = document.getElementById('sub').closest('.sum-line');
+  let drow = document.getElementById('discrow');
+  if (!drow && srow){ drow = document.createElement('div'); drow.className = 'sum-line'; drow.id = 'discrow'; srow.after(drow); }
+  if (drow){
+    drow.style.display = disc > 0 ? '' : 'none';
+    drow.innerHTML = `<span>${T('co_disc')}</span><span class="num">− ${money(disc)}</span>`;
+  }
 }
 function paintPays(){
   document.getElementById('pays').innerHTML = METHODS.concat('none').map(m => {

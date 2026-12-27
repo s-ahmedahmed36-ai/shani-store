@@ -109,6 +109,14 @@ async function load(){
   $('sub').textContent = money(o.subtotal);
   $('ship').textContent = o.shipping === 0 ? t('cart_ship_free') : t('cart_ship_later');
   $('total').textContent = money(o.total);
+  const disc = Math.max(0, (o.subtotal || 0) - (o.total || 0));
+  const srow = $('sub').closest('.sum-line');
+  let drow = document.getElementById('discrow');
+  if (!drow && srow){ drow = document.createElement('div'); drow.className = 'sum-line'; drow.id = 'discrow'; srow.after(drow); }
+  if (drow){
+    drow.style.display = disc > 0 ? '' : 'none';
+    drow.innerHTML = `<span>${t('co_disc')}</span><span class="num">− ${money(disc)}</span>`;
+  }
   const c = o.customer || {};
   $('addr').textContent = [c.name, c.phone, c.address, c.city].filter(Boolean).join('\n');
   $('method').textContent = payLabel(o.payment_method);
