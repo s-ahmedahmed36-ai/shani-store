@@ -354,3 +354,10 @@ table.tbl .ref{font-weight:600;letter-spacing:.04em;direction:ltr;white-space:no
 .hero-product .hp-tag .eyebrow{color:var(--gold)}
 .hero-product .hp-tag b{display:block;font-weight:600;font-size:.98rem;margin-top:2px}
 @media (max-width:900px){.hero-product .hp-tag{display:none}}
+
+@media (max-width:900px){
+  .hero-title{font-size:clamp(2.05rem,8.6vw,2.9rem);line-height:1}
+  .hero-copy{padding-inline:0;overflow-wrap:break-word}
+  .hero .wrap{overflow:hidden}
+  .hero-sub{font-size:.98rem}
+}
