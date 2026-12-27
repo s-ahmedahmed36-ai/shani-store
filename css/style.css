@@ -395,3 +395,11 @@ html,body{max-width:100%;overflow-x:hidden}
   .hero-copy{position:relative;z-index:2;min-height:0;justify-content:flex-start;
     padding:26px clamp(16px,5vw,24px) 40px;background:#080706;border-top:1px solid rgba(255,255,255,.08)}
 }
+
+/* phone order: object first, type under it, garment after */
+@media (max-width:900px){
+  .hero-grid{display:flex;flex-direction:column;position:relative;min-height:0}
+  .hero-img{order:1;position:relative;inset:auto;height:56svh;aspect-ratio:auto;width:100%}
+  .hero-copy{order:2}
+  .hero-product{order:3;width:100%}
+}
