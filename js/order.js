@@ -68,7 +68,9 @@ export function summaryLines(o){
   out.push((ar ? 'المرجع: ' : 'Reference: ') + o.ref);
   out.push('');
   (o.items || []).forEach(i => {
-    out.push(`• ${ar ? i.ar : i.en} — ${ar ? i.colourAr : i.colourEn} · ${i.size} × ${i.qty} = ${i.line_total} ${ar ? 'ج.م' : 'EGP'}`);
+    const nm = ar ? i.ar : i.en, col = ar ? i.colourAr : i.colourEn;
+    const label = nm.includes(col) ? nm : `${nm} — ${col}`;   // do not say the colour twice
+    out.push(`• ${label} · ${i.size} × ${i.qty} = ${i.line_total} ${ar ? 'ج.م' : 'EGP'}`);
   });
   out.push('');
   out.push((ar ? 'الإجمالي: ' : 'Total: ') + o.total + ' ' + (ar ? 'ج.م' : 'EGP'));
