@@ -387,3 +387,11 @@ html,body{max-width:100%;overflow-x:hidden}
   .hero-copy .btn.ghost{--fg:#fff;--bd:rgba(255,255,255,.32)}
   .hero-product{position:relative;aspect-ratio:4/5}
 }
+
+/* phone: the object is seen whole in the upper half, the type sits below it on clean dark ground */
+@media (max-width:900px){
+  .hero-grid{display:block;position:relative;min-height:0}
+  .hero-img{position:relative;inset:auto;height:58svh;aspect-ratio:auto;border-bottom:0}
+  .hero-copy{position:relative;z-index:2;min-height:0;justify-content:flex-start;
+    padding:26px clamp(16px,5vw,24px) 40px;background:#080706;border-top:1px solid rgba(255,255,255,.08)}
+}

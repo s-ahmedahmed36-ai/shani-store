@@ -112,8 +112,11 @@ export async function mount(host, opts = {}){
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
-    const fit = Math.min(1, h / 760, w / 520);
-    sword.scale.setScalar(0.95 * Math.max(0.55, fit));
+    // frame the whole object with air around it: about 60% of the height, never wider than the frame
+    const vh = 2 * Math.tan((cam.fov * Math.PI / 180) / 2) * cam.position.z;
+    const vw = vh * cam.aspect;
+    const s = Math.min((0.60 * vh) / 2.45, (0.70 * vw) / 1.15);
+    sword.scale.setScalar(Math.max(0.35, s));
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(host);
