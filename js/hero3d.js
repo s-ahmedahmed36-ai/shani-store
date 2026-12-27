@@ -110,8 +110,8 @@ export async function mount(host, opts = {}){
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
-    const fit = Math.min(1, (h / 520));
-    sword.scale.setScalar(0.92 * Math.max(0.72, fit));
+    const fit = Math.min(1, h / 760, w / 520);
+    sword.scale.setScalar(0.95 * Math.max(0.55, fit));
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(host);
