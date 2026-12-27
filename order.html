@@ -6,7 +6,7 @@
 <title>الأوردر — SHANI</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227k">
+<link rel="stylesheet" href="css/style.css?v=20261227l">
 </head>
 <body>
 <header id="hdr"></header>
@@ -81,54 +81,64 @@
 <script type="module">
 import { money, t, lang, renderChrome, reveal, PHONE_DISPLAY, PHONE_TEL, fmtDate } from './js/core.js';
 import { getOrder, configured } from './js/db.js';
+import { readLocal, summaryLines, waHref, payLabel } from './js/order.js';
 renderChrome('');
 const ref = new URLSearchParams(location.search).get('ref') || '';
 const $ = id => document.getElementById(id);
-const MKEY = { instapay:'m_instapay', vodafone:'m_vodafone', fawry:'m_fawry', none:'m_none' };
+const MKEY = { cod:'m_cod', instapay:'m_instapay', vodafone:'m_vodafone', fawry:'m_fawry', none:'m_none' };
+const ar = () => lang === 'ar';
 
 function fail(){ $('loading').classList.add('hidden'); $('notfound').classList.remove('hidden'); }
 
 async function load(){
-  if (!ref || !configured()) return fail();
-  let out;
-  try {
-    out = await getOrder(ref);
-  } catch (e){ console.error(e); return fail(); }
-  if (!out || !out.order) return fail();
-  const o = out.order, items = out.items || [], st = out.settings || {};
+  if (!ref) return fail();
+  let o = null, st = {};
+  if (configured()){
+    try { const out = await getOrder(ref); if (out && out.order){ o = out.order; st = out.settings || {}; } } catch (e){ console.error(e); }
+  }
+  if (!o) o = readLocal(ref);          // the device's own copy: no account, no database needed
+  if (!o) return fail();
+  const items = o.items || [];
+
   $('loading').classList.add('hidden'); $('view').classList.remove('hidden');
   $('ref').textContent = o.ref;
-  $('status').textContent = t('st_' + o.status); $('status').className = 'status-pill ' + o.status;
-  $('ohead').textContent = (lang === 'ar' ? 'شكرًا ' : 'Thank you, ') + ((o.customer && o.customer.name) || '').split(' ')[0];
-  $('items').innerHTML = items.map(i => `<div class="sum-line"><span>${lang==='ar'?i.title_ar:i.title_en} <span class="muted tiny">· ${i.size} × ${i.qty}</span></span><span class="num">${money(i.line_total)}</span></div>`).join('');
+  $('status').textContent = t('st_' + (o.status || 'new'));
+  $('status').className = 'status-pill ' + (o.status || 'new');
+  $('ohead').textContent = (ar() ? 'شكرًا ' : 'Thank you, ') + String((o.customer && o.customer.name) || '').split(' ')[0];
+  $('items').innerHTML = items.map(i => `<div class="sum-line"><span>${ar()?i.ar:i.en} <span class="muted tiny">· ${i.size} × ${i.qty}</span></span><span class="num">${money(i.line_total)}</span></div>`).join('');
   $('sub').textContent = money(o.subtotal);
   $('ship').textContent = o.shipping === 0 ? t('cart_ship_free') : t('cart_ship_later');
   $('total').textContent = money(o.total);
-  $('addr').textContent = [o.customer && o.customer.name, o.customer && o.customer.phone, o.customer && o.customer.address, o.customer && o.customer.city].filter(Boolean).join('\n');
-  $('method').textContent = t(MKEY[o.payment_method] || 'm_none');
+  const c = o.customer || {};
+  $('addr').textContent = [c.name, c.phone, c.address, c.city].filter(Boolean).join('\n');
+  $('method').textContent = payLabel(o.payment_method);
   $('phonelbl').textContent = st.phone || PHONE_DISPLAY;
-  $('call').href = 'tel:' + (st.phone ? '+2' + String(st.phone).replace(/^0/,'') : PHONE_TEL);
+  $('call').href = 'tel:' + PHONE_TEL.replace('+','+');
 
-  // payment instructions
-  const boxes = [];
-  const m = o.payment_method;
-  const note = lang === 'ar' ? (st.note_ar || '') : (st.note_en || '');
-  if (m === 'instapay' && st.instapay) boxes.push(['InstaPay (IPA)', st.instapay]);
-  if (m === 'vodafone' && st.vodafone) boxes.push([t('m_vodafone'), st.vodafone]);
-  if (m === 'fawry' && st.fawry) boxes.push(['Fawry', st.fawry]);
-  let html = `<div class="h">${t('order_payinstr')} — ${money(o.total)}</div>`;
-  if (boxes.length){
-    html += `<dl>${boxes.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}<dt>${t('order_ref')}</dt><dd>${o.ref}</dd></dl>`;
-  } else {
-    html += `<p class="small" style="margin-top:6px">${t('order_pending_p')}</p>
-      <p class="small" style="margin-top:10px"><b>${t('order_line')}:</b> <span class="num">${st.phone || PHONE_DISPLAY}</span></p>`;
-  }
-  if (note) html += `<p class="hint" style="margin-top:12px">${note}</p>`;
-  $('payinstr').innerHTML = html;
-
+  const wa = waHref(o), text = summaryLines(o);
+  const instr = ar()
+    ? `<div class="h">إزاي تدفع ${money(o.total)}</div>
+       <dl>
+         <dt>فودافون كاش</dt><dd>${PHONE_DISPLAY} — اكتب المرجع في خانة الملاحظات</dd>
+         <dt>الدفع عند الاستلام</dt><dd>تدفع للمندوب لما الطلب يوصلك</dd>
+         <dt>${t('order_ref')}</dt><dd>${o.ref}</dd>
+       </dl>
+       <p class="small" style="margin-top:10px">ابعت الطلب على واتساب بضغطة واحدة، أو انسخ الملخص وابعته بنفسك.</p>`
+    : `<div class="h">How to pay ${money(o.total)}</div>
+       <dl>
+         <dt>Vodafone Cash</dt><dd>${PHONE_DISPLAY} — put the reference in the note</dd>
+         <dt>Cash on delivery</dt><dd>Pay the courier when the order arrives</dd>
+         <dt>${t('order_ref')}</dt><dd>${o.ref}</dd>
+       </dl>
+       <p class="small" style="margin-top:10px">Send the order on WhatsApp in one tap, or copy the summary and send it yourself.</p>`;
+  $('payinstr').innerHTML = instr + `<div class="row" style="margin-top:16px;gap:10px;flex-wrap:wrap">
+      <a class="btn gold" id="wa" href="${wa}" target="_blank" rel="noopener">${ar() ? 'ابعت الطلب على واتساب' : 'Send the order on WhatsApp'}</a>
+      <button class="btn ghost" id="copy" type="button">${ar() ? 'انسخ الملخص' : 'Copy the summary'}</button>
+      <button class="btn ghost" id="print" type="button">${ar() ? 'اطبع' : 'Print'}</button>
+    </div>`;
   $('copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(o.ref); $('copy').textContent = t('order_copied'); }
-    catch { $('copy').textContent = o.ref; }
+    try { await navigator.clipboard.writeText(text); $('copy').textContent = ar() ? 'اتنسخ' : 'Copied'; }
+    catch { window.prompt(ar() ? 'انسخ الملخص' : 'Copy the summary', text); }
   };
   $('print').onclick = () => window.print();
 }

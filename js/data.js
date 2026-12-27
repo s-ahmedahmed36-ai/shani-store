@@ -36,4 +36,4 @@ export function priceFor(n){
 }
 export const freeShipping = n => n >= 3;
 
-export const METHODS = ['instapay','vodafone','fawry'];
+export const METHODS = ['cod','vodafone','instapay','fawry'];

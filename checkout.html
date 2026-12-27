@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إتمام الطلب — SHANI</title>
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227k">
+<link rel="stylesheet" href="css/style.css?v=20261227l">
 </head>
 <body>
 <header id="hdr"></header>
@@ -67,7 +67,7 @@
 <script type="module">
 import { byId, money, t, lang, renderChrome, reveal, getCart, cartTotals, clearCart, toast, PHONE_DISPLAY } from './js/core.js';
 import { METHODS } from './js/data.js';
-import { placeOrder, currentUser, configured } from './js/db.js';
+import { buildOrder, saveLocal, waHref } from './js/order.js';
 renderChrome('');
 const T = k => t(k);
 let method = 'instapay';
@@ -109,25 +109,13 @@ async function place(){
   if (!/^01[0125][0-9]{8}$/.test(phone)){ err.textContent = T('co_phone_bad'); return; }
   const c = getCart();
   if (!c.length){ location.href = 'cart.html'; return; }
-  if (!configured()){ err.textContent = T('error'); return; }
-  const btn = document.getElementById('place');
-  btn.disabled = true; btn.textContent = T('co_placing');
-  try {
-    const res = await placeOrder({
-      customer: { name, phone, email: g('email'), city, address: addr, notes: g('notes') },
-      items: c.map(l => ({ id: l.id, size: l.size, qty: l.qty })),
-      paymentMethod: method,
-      lang
-    });
-    const ref = res && res.ref;
-    if (!ref) throw new Error('no ref');
-    clearCart();
-    location.href = 'order.html?ref=' + encodeURIComponent(ref);
-  } catch (e){
-    console.error(e);
-    err.textContent = (e && e.message) ? e.message : T('error');
-    btn.disabled = false; btn.textContent = T('co_place');
-  }
+  // no account, no backend: the order is built here, kept on the device, and sent to the seller
+  const o = buildOrder({ name, phone, email: g('email'), city, address: addr, notes: g('notes') }, method, c);
+  saveLocal(o);
+  const url = waHref(o);
+  clearCart();
+  window.open(url, '_blank', 'noopener');
+  location.href = 'order.html?ref=' + encodeURIComponent(o.ref);
 }
 document.getElementById('place').addEventListener('click', place);
 document.addEventListener('shani:lang', () => { paintSummary(); paintPays(); });
