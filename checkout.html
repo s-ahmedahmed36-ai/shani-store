@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إتمام الطلب — SHANI</title>
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227t">
+<link rel="stylesheet" href="css/style.css?v=20261227u">
 </head>
 <body>
 <header id="hdr"></header>
@@ -65,10 +65,11 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { byId, money, t, lang, renderChrome, reveal, getCart, cartTotals, clearCart, toast, PHONE_DISPLAY } from './js/core.js?v=20261227x6';
-import { METHODS } from './js/data.js?v=20261227x6';
+import { byId, money, t, lang, renderChrome, reveal, getCart, cartTotals, clearCart, toast, PHONE_DISPLAY } from './js/core.js?v=20261227x7';
+import { METHODS } from './js/data.js?v=20261227x7';
+import { buildOrder, saveLocal, waHref } from './js/order.js?v=20261227x7';
+import { configured, placeOrder, stockMap, leftIn, currentUser } from './js/db.js?v=20261227x7';
 const SOON = ['instapay','fawry'];   // shown, not selectable, until Alaa has accounts
-import { buildOrder, saveLocal, waHref } from './js/order.js?v=20261227x6';
 renderChrome('');
 const T = k => t(k);
 let method = 'cod';
@@ -106,26 +107,53 @@ async function prefill(){
   try {
     const u = await currentUser();
     if (!u) return;
-    if (u.displayName) document.getElementById('name').value = u.displayName;
+    if (u.name) document.getElementById('name').value = u.name;
+    if (u.phone) document.getElementById('phone').value = u.phone;
     if (u.email) document.getElementById('email').value = u.email;
   } catch {}
 }
+
 async function place(){
   const err = document.getElementById('err');
   err.textContent = '';
-  const g = id => document.getElementById(id).value.trim();
+  const g = id => (document.getElementById(id).value || '').trim();
   const name = g('name'), phone = g('phone').replace(/[^0-9+]/g,''), city = g('city'), addr = g('addr');
   if (name.length < 3 || !city || !addr){ err.textContent = T('co_required'); return; }
   if (!/^01[0125][0-9]{8}$/.test(phone)){ err.textContent = T('co_phone_bad'); return; }
   const c = getCart();
   if (!c.length){ location.href = 'cart.html'; return; }
-  // no account, no backend: the order is built here, kept on the device, and sent to the seller
-  const o = buildOrder({ name, phone, email: g('email'), city, address: addr, notes: g('notes') }, method, c);
+  const btn = document.getElementById('place');
+  btn.disabled = true;
+
+  // the database checks stock again when the order is recorded; this check just tells the buyer first
+  const m = await stockMap();
+  if (m){
+    const bad = c.find(l => { const left = leftIn(m, l.id, l.size); return left !== null && l.qty > left; });
+    if (bad){
+      btn.disabled = false;
+      const p = byId(bad.id);
+      err.textContent = T('co_stock_bad') + ' — ' + (lang === 'ar' ? p.ar : p.en) + ' · ' + bad.size;
+      return;
+    }
+  }
+
+  const customer = { name, phone, email: g('email'), city, address: addr, notes: g('notes') };
+  const o = buildOrder(customer, method, c);
+
+  // The WhatsApp handoff is the primary path. The record is an addition, never a gate:
+  // if the database is unreachable the order still goes out with the reference built here.
+  if (configured()){
+    try {
+      const out = await placeOrder({ customer, items: c, paymentMethod: method });
+      if (out && out.ref){ o.ref = out.ref; o.total = out.total; o.recorded = true; }
+    } catch (e){ console.warn('order record failed', e); }
+  }
+
   saveLocal(o);
   const url = waHref(o);
   clearCart();
   window.open(url, '_blank', 'noopener');
-  location.href = 'order.html?ref=' + encodeURIComponent(o.ref);
+  location.href = 'order.html?ref=' + encodeURIComponent(o.ref) + '&phone=' + encodeURIComponent(phone);
 }
 document.getElementById('place').addEventListener('click', place);
 document.addEventListener('shani:lang', () => { paintSummary(); paintPays(); });

@@ -448,3 +448,16 @@ h1,h2,h3,.hero-title,.sec-head h2{max-width:100%;overflow-wrap:anywhere;word-bre
   .card h3{font-size:1.06rem}
   .card .price b{font-size:1.06rem}
 }
+
+/* stock */
+.size.out{color:var(--ink-30);border-style:dashed;cursor:not-allowed;background:var(--paper-2);text-decoration:line-through}
+.size.out:hover{border-color:var(--line-2)}
+.size small{display:block;font-size:.58rem;letter-spacing:.06em;font-weight:500;text-decoration:none;margin-top:2px}
+.stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:16px}
+.stock-cell{border:1px solid var(--line);padding:10px;background:#fff}
+.stock-cell b{display:block;font-size:var(--fs-xs);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-50);font-weight:600;margin-bottom:6px}
+.stock-cell input{width:100%;border:1px solid var(--line-2);padding:8px;font-weight:600;text-align:center}
+.stock-row-h{font-size:var(--fs-xs);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-50);margin-top:18px}
+.track-steps{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.track-steps div{flex:1 1 90px;border-top:2px solid var(--line-2);padding-top:8px;font-size:var(--fs-xs);color:var(--ink-40)}
+.track-steps div.on{border-color:var(--gold);color:var(--ink)}

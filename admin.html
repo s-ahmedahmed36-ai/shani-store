@@ -6,7 +6,7 @@
 <title>الطلبات — SHANI</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227t">
+<link rel="stylesheet" href="css/style.css?v=20261227u">
 </head>
 <body>
 <header id="hdr"></header>
@@ -41,38 +41,39 @@
         <th data-i18n="order_total"></th><th data-i18n="order_method"></th><th data-i18n="adm_update"></th>
       </tr></thead><tbody></tbody></table></div>
 
-      <h2 style="margin-top:48px" data-i18n="adm_settings"></h2>
-      <p class="hint" style="margin-top:8px" data-i18n="adm_settings_hint"></p>
-      <form class="panel form" id="settings" style="margin-top:18px;max-width:680px">
-        <div class="field"><label data-i18n="adm_instapay"></label><input class="inp" name="instapay" dir="ltr" placeholder="name@instapay"></div>
-        <div class="field"><label data-i18n="adm_vodafone"></label><input class="inp" name="vodafone" dir="ltr" placeholder="01000000000"></div>
-        <div class="field"><label data-i18n="adm_fawry"></label><input class="inp" name="fawry" dir="ltr"></div>
-        <div class="field"><label data-i18n="adm_phone"></label><input class="inp" name="phone" dir="ltr" placeholder="01110961213"></div>
-        <div class="field"><label data-i18n="adm_note"></label><input class="inp" name="note_ar"></div>
-        <div class="field"><label>Note (EN)</label><input class="inp" name="note_en" dir="ltr"></div>
-        <button class="btn gold" type="submit" id="ssave" data-i18n="adm_saved"></button>
+      <h2 style="margin-top:48px" data-i18n="stock_t"></h2>
+      <p class="hint" style="margin-top:8px" data-i18n="stock_hint"></p>
+      <div id="stock" class="panel" style="margin-top:18px"></div>
+
+      <h2 style="margin-top:48px" data-i18n="pw_t"></h2>
+      <form class="panel form" id="pw" style="margin-top:18px;max-width:520px">
+        <div class="field"><label data-i18n="pw_old"></label><input class="inp" name="old" type="password" dir="ltr" autocomplete="current-password"></div>
+        <div class="field"><label data-i18n="pw_new"></label><input class="inp" name="new" type="password" dir="ltr" autocomplete="new-password"></div>
+        <button class="btn gold" type="submit" data-i18n="save"></button>
       </form>
+
     </div>
   </div>
 </section>
 
 <footer id="ftr"></footer>
 <script type="module">
-import { t, lang, money, fmtDate, renderChrome, reveal, toast } from './js/core.js?v=20261227x6';
-import { signIn, signOutUser, currentUser, isAdmin, adminOrders, updateOrderStatus, getSettings, saveSettings, configured } from './js/db.js?v=20261227x6';
+import { t, lang, money, fmtDate, renderChrome, reveal, toast, PRODUCTS, SIZES } from './js/core.js?v=20261227x7';
+import { signIn, signOutUser, currentUser, isAdmin, adminOrders, updateOrderStatus, setStock, stockMap, changePassword, configured } from './js/db.js?v=20261227x7';
 renderChrome('');
 const $ = id => document.getElementById(id);
-const STATUSES = ['new','confirmed','shipped','delivered','cancelled'];
+const STATUSES = ['new','confirmed','shipped','delivered'];
 let filter = 'all', rows = [];
 
 $('sendcode').onclick = async () => {
   const email = $('aemail').value.trim(), pass = $('otp').value;
   if (!email || !pass) return;
   $('sendcode').disabled = true;
+  $('aerr').textContent = '';
   try {
     await signIn(email, pass);
     await boot();
-  } catch (e){ $('aerr').textContent = (e && e.code === 'auth/invalid-credential') ? t('adm_bad_login') : (e.message || t('error')); }
+  } catch (e){ $('aerr').textContent = (e && e.message) || t('adm_bad_login'); }
   finally { $('sendcode').disabled = false; }
 };
 $('aout').onclick = async () => { try { await signOutUser(); } catch {} location.reload(); };
@@ -86,17 +87,17 @@ async function boot(){
   if (!ok){ $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); $('aerr').textContent = t('adm_no_access'); return; }
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
   $('who').textContent = u.email || '';
-  loadOrders(); loadSettings();
+  loadOrders(); paintStock();
 }
 async function loadOrders(){
-  try { rows = await adminOrders(200); }
+  try { rows = await adminOrders(); }
   catch (e){ console.error(e); toast(e.message || t('error'), true); return; }
   paintStats(); paintFilters(); paintTable();
 }
 function paintStats(){
-  const rev = rows.filter(r => r.status !== 'cancelled').reduce((a,r) => a + (r.total||0), 0);
-  const boxes = [[rows.length, t('adm_orders')], [rows.filter(r=>r.status==='new').length, t('st_new')],
-    [rows.filter(r=>['confirmed','shipped'].includes(r.status)).length, t('st_confirmed')], [money(rev), t('order_total')]];
+  const rev = rows.reduce((a,r) => a + (r.total || 0), 0);
+  const boxes = [[rows.length, t('adm_orders')], [rows.filter(r => r.status === 'new').length, t('st_new')],
+    [rows.filter(r => ['confirmed','shipped'].includes(r.status)).length, t('st_confirmed')], [money(rev), t('order_total')]];
   $('stats').innerHTML = boxes.map(([v,k]) => `<div><b class="num">${v}</b><span>${k}</span></div>`).join('');
 }
 function paintFilters(){
@@ -112,10 +113,10 @@ function paintTable(){
     return `<tr data-ref="${r.ref}">
     <td><div class="ref">${r.ref}</div><div class="tiny muted">${r.created_at ? fmtDate(r.created_at) : ''}</div></td>
     <td><b>${c.name || ''}</b><div class="tiny muted" dir="ltr">${c.phone || ''}</div><div class="tiny muted">${c.city || ''}</div></td>
-    <td class="small">${(r.items||[]).map(i=>`${lang==='ar'?i.title_ar:i.title_en} · ${i.size} × ${i.qty}`).join('<br>')}</td>
-    <td class="num">${money(r.total||0)}</td>
-    <td class="small">${t('m_'+r.payment_method) || r.payment_method}</td>
-    <td><select class="inp" data-status="${r.ref}" style="min-height:38px;height:38px;padding:4px 8px">${STATUSES.map(s=>`<option value="${s}" ${s===r.status?'selected':''}>${t('st_'+s)}</option>`).join('')}</select></td>
+    <td class="small">${(r.items || []).map(i => `${lang === 'ar' ? i.ar : i.en} · ${i.size} × ${i.qty}`).join('<br>')}</td>
+    <td class="num">${money(r.total || 0)}</td>
+    <td class="small">${t('m_' + r.payment_method) || r.payment_method}</td>
+    <td><select class="inp" data-status="${r.ref}" style="min-height:38px;height:38px;padding:4px 8px">${STATUSES.map(s => `<option value="${s}" ${s === r.status ? 'selected' : ''}>${t('st_' + s)}</option>`).join('')}</select></td>
   </tr>`; }).join('');
 }
 document.addEventListener('click', e => {
@@ -124,25 +125,41 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', async e => {
   const s = e.target.closest('[data-status]'); if (!s) return;
-  try { await updateOrderStatus(s.dataset.status, s.value); }
+  const ref = s.dataset.status, val = s.value;
+  try { await updateOrderStatus(ref, val); }
   catch (err){ toast(err.message || t('error'), true); return; }
-  const r = rows.find(x => x.ref === s.dataset.status); if (r) r.status = s.value;
+  const r = rows.find(x => x.ref === ref); if (r) r.status = val;
   paintStats(); toast(t('adm_saved'));
 });
-async function loadSettings(){
-  const f = $('settings');
-  let data = {};
-  try { data = await getSettings(); } catch {}
-  ['instapay','vodafone','fawry','phone','note_ar','note_en'].forEach(k => { if (f[k]) f[k].value = data[k] || ''; });
+
+/* stock */
+async function paintStock(){
+  const m = await stockMap(true);
+  const box = $('stock');
+  if (!m){ box.innerHTML = `<p class="muted small">${t('error')}</p>`; return; }
+  box.innerHTML = PRODUCTS.map(p => `
+    <div class="stock-row-h">${lang === 'ar' ? p.ar : p.en}</div>
+    <div class="stock-grid">${SIZES.map(s => {
+      const q = m[p.id + '|' + s];
+      return `<label class="stock-cell"><b>${s}</b><input type="number" min="0" step="1" inputmode="numeric"
+        data-colour="${p.id}" data-size="${s}" value="${q === undefined ? '' : q}"></label>`;
+    }).join('')}</div>`).join('');
 }
-$('settings').addEventListener('submit', async e => {
-  e.preventDefault();
-  const f = e.target, payload = {};
-  ['instapay','vodafone','fawry','phone','note_ar','note_en'].forEach(k => payload[k] = f[k].value.trim());
-  try { await saveSettings(payload); toast(t('adm_saved')); }
+document.addEventListener('change', async e => {
+  const i = e.target.closest('[data-colour]'); if (!i) return;
+  const q = Math.max(0, parseInt(i.value || '0', 10) || 0);
+  try { await setStock(i.dataset.colour, i.dataset.size, q); i.value = q; toast(t('stock_saved')); }
   catch (err){ toast(err.message || t('error'), true); }
 });
-document.addEventListener('shani:lang', () => { paintStats(); paintFilters(); paintTable(); });
+
+$('pw').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  try { await changePassword(f.old.value, f.new.value); f.reset(); toast(t('pw_ok')); }
+  catch (err){ toast(err.message || t('error'), true); }
+});
+
+document.addEventListener('shani:lang', () => { paintStats(); paintFilters(); paintTable(); paintStock(); });
 boot(); reveal();
 </script>
 </body>

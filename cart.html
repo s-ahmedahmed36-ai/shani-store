@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>السلة — SHANI</title>
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227t">
+<link rel="stylesheet" href="css/style.css?v=20261227u">
 </head>
 <body>
 <header id="hdr"></header>
@@ -39,7 +39,8 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { byId, money, t, lang, renderChrome, reveal, getCart, setQty, removeLine, cartTotals, toast } from './js/core.js?v=20261227x6';
+import { byId, money, t, lang, renderChrome, reveal, getCart, setQty, removeLine, cartTotals, toast } from './js/core.js?v=20261227x7';
+import { stockMap, leftIn } from './js/db.js?v=20261227x7';
 renderChrome('');
 const SIZES = ['S','M','L','XL','XXL'];
 function paint(){
@@ -91,8 +92,27 @@ document.addEventListener('input', e => {
   const q = e.target.closest('[data-qty]'); if (!q) return;
   setQty(+q.dataset.qty, Math.max(1, Math.min(30, parseInt(q.value||'1',10)))); paint();
 });
+async function checkStock(){
+  const m = await stockMap();
+  if (!m) return;
+  const c = getCart(), keep = [];
+  let changed = false;
+  c.forEach(l => {
+    const left = leftIn(m, l.id, l.size);
+    if (left === null){ keep.push(l); return; }
+    if (left <= 0){ changed = true; return; }
+    if (l.qty > left){ l.qty = left; changed = true; }
+    keep.push(l);
+  });
+  if (changed){
+    localStorage.setItem('shani.cart', JSON.stringify(keep));
+    document.dispatchEvent(new CustomEvent('shani:cart'));
+    paint();
+    toast(lang === 'ar' ? 'الكمية اتعدلت حسب المتاح' : 'Quantity adjusted to what is in stock', true);
+  }
+}
 document.addEventListener('shani:lang', paint);
-paint(); reveal();
+paint(); checkStock(); reveal();
 </script>
 </body>
 </html>

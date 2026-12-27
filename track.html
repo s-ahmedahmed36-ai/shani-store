@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تتبع أوردر — SHANI</title>
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227t">
+<link rel="stylesheet" href="css/style.css?v=20261227u">
 </head>
 <body>
 <header id="hdr"></header>
@@ -23,27 +23,31 @@
 </section>
 <footer id="ftr"></footer>
 <script type="module">
-import { t, lang, renderChrome, reveal, sb, hasBackend, money } from './js/core.js?v=20261227x6';
+import { t, lang, renderChrome, reveal, money, fmtDate } from './js/core.js?v=20261227x7';
+import { trackOrder, configured } from './js/db.js?v=20261227x7';
 renderChrome('track');
+const STEPS = ['new','confirmed','shipped','delivered'];
 document.getElementById('f').addEventListener('submit', async e => {
   e.preventDefault();
   const out = document.getElementById('out');
   const ref = document.getElementById('ref').value.trim().toUpperCase();
   const phone = document.getElementById('phone').value.replace(/[^0-9]/g,'');
-  out.innerHTML = `<p class="muted small">${t('loading')}</p>`;
+  if (!ref || phone.length < 9){ out.innerHTML = '<p class="muted small">' + t('co_required') + '</p>'; return; }
+  out.innerHTML = '<p class="muted small">' + t('loading') + '</p>';
   try {
-    const c = await sb();
-    const { data, error } = await c.rpc('track_order', { p_ref: ref, p_phone: phone });
-    if (error) throw error;
-    if (!data || !data.order){ out.innerHTML = `<p class="muted">${t('track_nf')}</p>`; return; }
-    const o = data.order;
+    if (!configured()) throw new Error(t('error'));
+    const o = await trackOrder(ref, phone);
+    if (!o){ out.innerHTML = '<p class="muted">' + t('track_nf') + '</p>'; return; }
+    const at = STEPS.indexOf(o.status);
     out.innerHTML = `<div class="receipt">
       <div class="between"><span class="ref num" style="font-weight:600;direction:ltr">${o.ref}</span>
-      <span class="status-pill ${o.status}">${t('st_'+o.status)}</span></div>
+        <span class="status-pill ${o.status}">${t('st_' + o.status)}</span></div>
+      <div class="track-steps">${STEPS.map((s,i) => '<div class="' + (i <= at ? 'on' : '') + '">' + t('st_' + s) + '</div>').join('')}</div>
       <div class="sum-line" style="margin-top:14px"><span>${t('order_total')}</span><span class="num">${money(o.total)}</span></div>
-      <p class="hint" style="margin-top:10px">${(data.items||[]).map(i=>`${lang==='ar'?i.title_ar:i.title_en} · ${i.size} × ${i.qty}`).join(' — ')}</p>
+      <p class="hint" style="margin-top:10px">${(o.items || []).map(i => (lang === 'ar' ? i.ar : i.en) + ' · ' + i.size + ' × ' + i.qty).join(' — ')}</p>
+      <p class="tiny muted" style="margin-top:10px">${o.created_at ? fmtDate(o.created_at) : ''}</p>
     </div>`;
-  } catch (err){ console.error(err); out.innerHTML = `<p class="muted">${t('error')}</p>`; }
+  } catch (err){ console.error(err); out.innerHTML = '<p class="muted">' + t('error') + '</p>'; }
 });
 reveal();
 </script>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حسابي — SHANI</title>
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227t">
+<link rel="stylesheet" href="css/style.css?v=20261227u">
 </head>
 <body>
 <header id="hdr"></header>
@@ -21,6 +21,7 @@
         </div>
         <form class="form" id="f" novalidate>
           <div class="field" id="nameRow" style="display:none"><label for="name" data-i18n="acc_name"></label><input class="inp" id="name" autocomplete="name"></div>
+          <div class="field" id="phoneRow" style="display:none"><label for="phone" data-i18n="acc_phone_lbl"></label><input class="inp" id="phone" dir="ltr" inputmode="tel" autocomplete="tel"></div>
           <div class="field"><label for="email" data-i18n="acc_email"></label><input class="inp" id="email" type="email" dir="ltr" autocomplete="email" required></div>
           <div class="field"><label for="pass" data-i18n="acc_pass"></label><input class="inp" id="pass" type="password" dir="ltr" autocomplete="current-password" required></div>
           <div class="err-txt" id="err"></div>
@@ -46,7 +47,8 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { t, lang, money, fmtDate, renderChrome, reveal, sb, hasBackend, toast } from './js/core.js?v=20261227x6';
+import { t, lang, money, fmtDate, renderChrome, reveal, toast } from './js/core.js?v=20261227x7';
+import { configured, signUp, signIn, signOutUser, currentUser, myOrders } from './js/db.js?v=20261227x7';
 renderChrome('');
 const $ = id => document.getElementById(id);
 let mode = 'in';
@@ -55,6 +57,7 @@ function paintTabs(){
   $('tabIn').setAttribute('aria-selected', String(mode === 'in'));
   $('tabUp').setAttribute('aria-selected', String(mode === 'up'));
   $('nameRow').style.display = mode === 'up' ? '' : 'none';
+  $('phoneRow').style.display = mode === 'up' ? '' : 'none';
   $('go').textContent = mode === 'up' ? t('acc_signup') : t('acc_login');
   $('pass').setAttribute('autocomplete', mode === 'up' ? 'new-password' : 'current-password');
 }
@@ -62,56 +65,50 @@ $('tabIn').onclick = () => { mode = 'in'; paintTabs(); };
 $('tabUp').onclick = () => { mode = 'up'; paintTabs(); };
 
 async function render(){
-  if (!hasBackend()){ $('auth').classList.remove('hidden'); return; }
-  const c = await sb();
-  const { data } = await c.auth.getUser();
-  const u = data.user;
-  if (!u){ $('auth').classList.remove('hidden'); $('signed').classList.add('hidden'); return; }
+  $('auth').classList.remove('hidden');
+  $('signed').classList.add('hidden');
+  if (!configured()) return;
+  const u = await currentUser();
+  if (!u) return;
   $('auth').classList.add('hidden'); $('signed').classList.remove('hidden');
-  const nm = (u.user_metadata && u.user_metadata.full_name) || (u.email || '').split('@')[0];
-  $('hello').textContent = t('acc_welcome') + ' ' + nm;
+  $('hello').textContent = t('acc_welcome') + ' ' + (u.name || String(u.email || '').split('@')[0]);
   $('mail').textContent = u.email || '';
-  $('orders').innerHTML = `<p class="muted small">${t('acc_loading')}</p>`;
-  const { data: rows, error } = await c.from('orders')
-    .select('ref,created_at,status,total,payment_method,items:order_items(title_ar,title_en,size,qty,line_total)')
-    .order('created_at', { ascending: false });
-  if (error){ $('orders').innerHTML = `<p class="muted small">${t('error')}</p>`; return; }
-  if (!rows || !rows.length){ $('orders').innerHTML = `<p class="muted">${t('acc_none')}</p>`; return; }
+  $('orders').innerHTML = '<p class="muted small">' + t('acc_loading') + '</p>';
+  let rows = [];
+  try { rows = await myOrders(); }
+  catch (e){ $('orders').innerHTML = '<p class="muted small">' + t('error') + '</p>'; return; }
+  if (!rows.length){ $('orders').innerHTML = '<p class="muted">' + t('acc_none') + '</p>'; return; }
   $('orders').innerHTML = rows.map(o => `<div class="panel" style="margin-bottom:14px">
     <div class="between" style="flex-wrap:wrap;gap:10px">
       <div><b class="num" style="direction:ltr;letter-spacing:.06em">${o.ref}</b>
-        <div class="tiny muted" style="margin-top:4px">${fmtDate(o.created_at)}</div></div>
-      <div class="row" style="gap:12px"><span class="status-pill ${o.status}">${t('st_'+o.status)}</span>
+        <div class="tiny muted" style="margin-top:4px">${o.created_at ? fmtDate(o.created_at) : ''}</div></div>
+      <div class="row" style="gap:12px"><span class="status-pill ${o.status}">${t('st_' + o.status)}</span>
         <b class="num">${money(o.total)}</b></div>
     </div>
-    <p class="small muted" style="margin-top:12px">${(o.items||[]).map(i => `${lang==='ar'?i.title_ar:i.title_en} · ${i.size} × ${i.qty}`).join(' — ')}</p>
-    <a class="link" style="margin-top:12px" href="order.html?ref=${encodeURIComponent(o.ref)}"><span data-i18n="order_ref"></span><span class="ar">→</span></a>
+    <p class="small muted" style="margin-top:12px">${(o.items || []).map(i => (lang === 'ar' ? i.ar : i.en) + ' · ' + i.size + ' × ' + i.qty).join(' — ')}</p>
+    <a class="link" style="margin-top:12px" href="order.html?ref=${encodeURIComponent(o.ref)}&phone=${encodeURIComponent((o.customer && o.customer.phone) || '')}">${t('order_ref')} →</a>
   </div>`).join('');
 }
 
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const err = $('err'); err.textContent = '';
-  const email = $('email').value.trim(), pass = $('pass').value, name = $('name').value.trim();
+  const email = $('email').value.trim(), pass = $('pass').value;
+  const name = $('name') ? $('name').value.trim() : '';
+  const phone = $('phone') ? $('phone').value.replace(/[^0-9]/g, '') : '';
   if (!email || !pass){ err.textContent = t('co_required'); return; }
   if (mode === 'up' && pass.length < 6){ err.textContent = t('acc_pass_min'); return; }
   $('go').disabled = true; $('go').textContent = t('acc_signing');
   try {
-    const c = await sb();
-    if (mode === 'up'){
-      const { error } = await c.auth.signUp({ email, password: pass, options: { data: { full_name: name } } });
-      if (error) throw error;
-      toast(t('acc_signup_ok'));
-    } else {
-      const { error } = await c.auth.signInWithPassword({ email, password: pass });
-      if (error) throw error;
-    }
+    if (mode === 'up'){ await signUp(email, pass, name, phone); toast(t('acc_signup_ok')); }
+    else { await signIn(email, pass); }
     await render();
   } catch (ex){
-    err.textContent = (ex && ex.message && /Invalid login/i.test(ex.message)) ? t('acc_login_err') : ((ex && ex.message) || t('error'));
+    const m = (ex && ex.message) || t('error');
+    err.textContent = /incorrect|غير صحيحة|invalid/i.test(m) ? t('acc_login_err') : m;
   } finally { $('go').disabled = false; paintTabs(); }
 });
-$('out').addEventListener('click', async () => { const c = await sb(); await c.auth.signOut(); render(); });
+$('out').addEventListener('click', async () => { await signOutUser(); render(); });
 document.addEventListener('shani:lang', () => { paintTabs(); render(); });
 paintTabs(); render(); reveal();
 </script>

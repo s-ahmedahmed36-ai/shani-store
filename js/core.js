@@ -1,6 +1,6 @@
-import { DICT } from './i18n.js?v=20261227x6';
-import { PRODUCTS, byId, priceFor, freeShipping, UNIT, WAS, CURRENCY_AR, CURRENCY_EN, SIZES } from './data.js?v=20261227x6';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, PHONE_DISPLAY, PHONE_TEL } from './config.js?v=20261227x6';
+import { DICT } from './i18n.js?v=20261227x7';
+import { PRODUCTS, byId, priceFor, freeShipping, UNIT, WAS, CURRENCY_AR, CURRENCY_EN, SIZES } from './data.js?v=20261227x7';
+import { PHONE_DISPLAY, PHONE_TEL } from './config.js?v=20261227x7';
 
 export { PRODUCTS, byId, priceFor, freeShipping, UNIT, WAS, SIZES, PHONE_DISPLAY, PHONE_TEL };
 
@@ -162,19 +162,3 @@ export const fmtDate = (iso) => {
   try { return new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle:'medium', timeStyle:'short' }); }
   catch { return iso; }
 };
-
-/* ---------- supabase ---------- */
-export const hasBackend = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
-let _sb = null;
-export async function sb(){
-  if (!hasBackend()) return null;
-  if (_sb) return _sb;
-  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-  _sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-  return _sb;
-}
-export async function currentUser(){
-  const c = await sb(); if (!c) return null;
-  const { data } = await c.auth.getUser();
-  return data.user || null;
-}

@@ -6,7 +6,7 @@
 <title>الأوردر — SHANI</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227t">
+<link rel="stylesheet" href="css/style.css?v=20261227u">
 </head>
 <body>
 <header id="hdr"></header>
@@ -79,9 +79,9 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { money, t, lang, renderChrome, reveal, PHONE_DISPLAY, PHONE_TEL, fmtDate } from './js/core.js?v=20261227x6';
-import { getOrder, configured } from './js/db.js?v=20261227x6';
-import { readLocal, summaryLines, waHref, payLabel } from './js/order.js?v=20261227x6';
+import { money, t, lang, renderChrome, reveal, PHONE_DISPLAY, PHONE_TEL, fmtDate } from './js/core.js?v=20261227x7';
+import { trackOrder, configured } from './js/db.js?v=20261227x7';
+import { readLocal, summaryLines, waHref, payLabel } from './js/order.js?v=20261227x7';
 renderChrome('');
 const ref = new URLSearchParams(location.search).get('ref') || '';
 const $ = id => document.getElementById(id);
@@ -93,8 +93,9 @@ function fail(){ $('loading').classList.add('hidden'); $('notfound').classList.r
 async function load(){
   if (!ref) return fail();
   let o = null, st = {};
-  if (configured()){
-    try { const out = await getOrder(ref); if (out && out.order){ o = out.order; st = out.settings || {}; } } catch (e){ console.error(e); }
+  const phone = new URLSearchParams(location.search).get('phone') || '';
+  if (configured() && phone){
+    try { o = await trackOrder(ref, phone); } catch (e){ console.error(e); }
   }
   if (!o) o = readLocal(ref);          // the device's own copy: no account, no database needed
   if (!o) return fail();

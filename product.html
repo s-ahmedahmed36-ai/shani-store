@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SHANI</title>
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227t">
+<link rel="stylesheet" href="css/style.css?v=20261227u">
 </head>
 <body>
 <header id="hdr"></header>
@@ -52,12 +52,13 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { PRODUCTS, byId, SIZES, UNIT, WAS, priceFor, money, t, lang, renderChrome, reveal, addToCart, toast } from './js/core.js?v=20261227x6';
+import { PRODUCTS, byId, SIZES, UNIT, WAS, priceFor, money, t, lang, renderChrome, reveal, addToCart, toast } from './js/core.js?v=20261227x7';
+import { stockMap, leftIn } from './js/db.js?v=20261227x7';
 renderChrome('shop');
 const id = new URLSearchParams(location.search).get('id') || 'black';
 const p = byId(id) || PRODUCTS[0];
 const nm = () => lang === 'ar' ? p.ar : p.en;
-let size = null, qty = 1;
+let size = null, qty = 1, stock = null;
 
 function paint(){
   document.title = `${nm()} — SHANI`;
@@ -77,8 +78,21 @@ function paint(){
   document.getElementById('sizes').innerHTML = SIZES.map(s =>
     `<button class="size" type="button" data-size="${s}" aria-pressed="${size===s}">${s}</button>`).join('');
   paintTiers();
+  paintStock();
   document.getElementById('add').textContent = t('pdp_add');
   document.getElementById('buy').textContent = t('pdp_buy');
+}
+async function paintStock(){
+  stock = await stockMap();
+  if (!stock) return;
+  document.querySelectorAll('[data-size]').forEach(b => {
+    const s = b.dataset.size, left = leftIn(stock, p.id, s), out = left === 0;
+    b.classList.toggle('out', out);
+    b.disabled = out;
+    b.setAttribute('aria-disabled', String(out));
+    b.innerHTML = out ? s + '<small>' + t('sold_out') + '</small>' : s;
+    if (out && size === s){ size = null; b.setAttribute('aria-pressed', 'false'); }
+  });
 }
 function paintTiers(){
   const n = qty;
@@ -101,6 +115,9 @@ document.getElementById('plus').onclick  = () => { qty = Math.min(30, qty+1); do
 document.getElementById('qty').oninput = (e) => { qty = Math.max(1, Math.min(30, parseInt(e.target.value||'1',10))); paintTiers(); };
 function commit(go){
   if (!size){ toast(t('pdp_sel_size'), true); document.getElementById('sizes').scrollIntoView({block:'center',behavior:'smooth'}); return; }
+  const left = leftIn(stock, p.id, size);
+  if (left === 0){ toast(t('sold_out'), true); return; }
+  if (left !== null && qty > left){ qty = left; document.getElementById('qty').value = qty; paintTiers(); }
   addToCart(p.id, size, qty);
   if (go) location.href = 'checkout.html'; else toast(lang==='ar' ? 'اتضاف للسلة' : 'Added to cart');
 }
