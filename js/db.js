@@ -1,8 +1,8 @@
 // SHANI — the single data module. Every page talks to the store through this file only.
 // The backend is the `shani` schema of the Supabase project: every call is a database function,
 // so no table is reachable from the browser and the database decides what each caller may see.
-import { byId, UNIT } from './data.js?v=20261227xi';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SCHEMA, PHONE_DISPLAY } from './config.js?v=20261227xi';
+import { byId, UNIT } from './data.js?v=20261227xj';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SCHEMA, PHONE_DISPLAY } from './config.js?v=20261227xj';
 
 const LS_TOKEN = 'shani.token';
 export const configured = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -110,6 +110,10 @@ export async function myOrders(){
 export async function adminOrders(){
   const rows = await rpc('admin_orders', { p_token: _token });
   return (rows || []).map(norm);
+}
+export async function adminCustomers(){
+  const rows = await rpc('admin_customers', { p_token: _token });
+  return Array.isArray(rows) ? rows : [];
 }
 export async function updateOrderStatus(ref, status){
   const o = await rpc('admin_set_status', { p_token: _token, p_ref: ref, p_status: status });

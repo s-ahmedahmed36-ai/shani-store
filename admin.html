@@ -41,6 +41,12 @@
         <th data-i18n="order_total"></th><th data-i18n="order_method"></th><th data-i18n="adm_update"></th>
       </tr></thead><tbody></tbody></table></div>
 
+      <h2 style="margin-top:48px" data-i18n="adm_customers"></h2>
+      <p class="hint" style="margin-top:8px" data-i18n="adm_cust_hint"></p>
+      <div class="tbl-wrap" style="margin-top:18px"><table class="tbl" id="ctbl"><thead><tr>
+        <th data-i18n="adm_acc"></th><th data-i18n="adm_since"></th><th data-i18n="adm_ord_count"></th>
+      </tr></thead><tbody></tbody></table></div>
+
       <h2 style="margin-top:48px" data-i18n="stock_t"></h2>
       <p class="hint" style="margin-top:8px" data-i18n="stock_hint"></p>
       <div id="stock" class="panel" style="margin-top:18px"></div>
@@ -58,8 +64,8 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { t, lang, money, fmtDate, renderChrome, reveal, toast, PRODUCTS, SIZES } from './js/core.js?v=20261227xi';
-import { signIn, signOutUser, currentUser, isAdmin, adminOrders, updateOrderStatus, setStock, stockMap, changePassword, configured } from './js/db.js?v=20261227xi';
+import { t, lang, money, fmtDate, renderChrome, reveal, toast, PRODUCTS, SIZES } from './js/core.js?v=20261227xj';
+import { signIn, signOutUser, currentUser, isAdmin, adminOrders, adminCustomers, updateOrderStatus, setStock, stockMap, changePassword, configured } from './js/db.js?v=20261227xj';
 renderChrome('');
 const $ = id => document.getElementById(id);
 const STATUSES = ['new','confirmed','shipped','delivered'];
@@ -87,12 +93,27 @@ async function boot(){
   if (!ok){ $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); $('aerr').textContent = t('adm_no_access'); return; }
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
   $('who').textContent = u.email || '';
-  loadOrders(); paintStock();
+  loadOrders(); loadCustomers(); paintStock();
 }
 async function loadOrders(){
   try { rows = await adminOrders(); }
   catch (e){ console.error(e); toast(e.message || t('error'), true); return; }
   paintStats(); paintFilters(); paintTable();
+}
+let custRows = [];
+async function loadCustomers(){
+  try { custRows = await adminCustomers(); }
+  catch (e){ console.error(e); custRows = []; }
+  paintCustomers();
+}
+function paintCustomers(){
+  const tb = $('ctbl').querySelector('tbody');
+  if (!custRows.length){ tb.innerHTML = `<tr><td colspan="3" class="muted">${t('adm_cust_empty')}</td></tr>`; return; }
+  tb.innerHTML = custRows.map(c => `<tr>
+    <td><b>${c.name || '—'}</b><div class="tiny muted" dir="ltr">${c.email || ''}</div></td>
+    <td class="small num">${c.created_at ? fmtDate(c.created_at) : ''}</td>
+    <td class="num">${c.orders_count || 0}</td>
+  </tr>`).join('');
 }
 function paintStats(){
   const rev = rows.reduce((a,r) => a + (r.total || 0), 0);
@@ -159,7 +180,7 @@ $('pw').addEventListener('submit', async e => {
   catch (err){ toast(err.message || t('error'), true); }
 });
 
-document.addEventListener('shani:lang', () => { paintStats(); paintFilters(); paintTable(); paintStock(); });
+document.addEventListener('shani:lang', () => { paintStats(); paintFilters(); paintTable(); paintCustomers(); paintStock(); });
 boot(); reveal();
 </script>
 </body>

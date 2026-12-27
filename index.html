@@ -123,7 +123,7 @@
 <footer id="ftr"></footer>
 
 <script type="module">
-import { PRODUCTS, renderChrome, reveal, money, t, lang } from './js/core.js?v=20261227xi';
+import { PRODUCTS, renderChrome, reveal, money, t, lang } from './js/core.js?v=20261227xj';
 renderChrome('home');
 function card(p){
   const nm = lang === 'ar' ? p.ar : p.en;
@@ -138,7 +138,7 @@ function card(p){
 document.getElementById('grid').innerHTML = PRODUCTS.map(card).join('');
 reveal();
 // the sword is real geometry on the ad's black stage; on a weak device the photograph stays
-import('./js/hero3d.js?v=20261227xi').then(m => {
+import('./js/hero3d.js?v=20261227xj').then(m => {
   const host = document.getElementById('stage3d');
   if (host) m.mount(host).catch(() => {});
 }).catch(() => {});

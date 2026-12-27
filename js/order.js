@@ -1,8 +1,8 @@
 // SHANI — the order that reaches the seller without a database.
 // The reference is generated here, the order is kept on the device, and the whole
 // thing travels to WhatsApp in one tap. A backend record can be added behind this later.
-import { byId, priceFor, freeShipping, cartTotals, getCart, lang } from './core.js?v=20261227xi';
-import { PHONE_DISPLAY } from './config.js?v=20261227xi';
+import { byId, priceFor, freeShipping, cartTotals, getCart, lang } from './core.js?v=20261227xj';
+import { PHONE_DISPLAY } from './config.js?v=20261227xj';
 
 const LS_ORDERS = 'shani.orders', LS_ORDER = r => 'shani.order.' + r;
 const WA_NUMBER = '201110961213';   // same line as PHONE_DISPLAY, international form

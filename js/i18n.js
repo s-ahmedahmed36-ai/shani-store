@@ -83,6 +83,8 @@ export const DICT = {
     adm_instapay:'عنوان إنستاباي (IPA)', adm_vodafone:'رقم فودافون كاش', adm_fawry:'كود/حساب فوري',
     adm_phone:'رقم خط الطلبات', adm_note:'ملاحظة تظهر للعميل في صفحة الأوردر',
     adm_settings_hint:'البيانات دي بتظهر للعميل في صفحة الأوردر بعد الشراء. اكتبها بالظبط زي ما هي.',
+    adm_customers:'العملاء', adm_cust_hint:'كل اللي عملوا حساب على المتجر، الأحدث الأول. عرض للقراءة بس، مفيش تعديل من هنا.',
+    adm_acc:'العميل', adm_since:'مسجل من', adm_ord_count:'أوردرات', adm_cust_empty:'مفيش حسابات لسه',
     tile_soon:'الصورة قريبًا', loading:'لحظة…', error:'حصل خطأ', retry:'جرّب تاني', offline:'مفيش اتصال',
     was:'كان', save:'وفّر', eg:'ج.م', qty:'كمية', size:'مقاس', total:'الإجمالي',
     back:'رجوع', close:'إغلاق', menu:'القائمة'
@@ -170,6 +172,8 @@ export const DICT = {
     adm_instapay:'InstaPay address (IPA)', adm_vodafone:'Vodafone Cash number', adm_fawry:'Fawry code / account',
     adm_phone:'Order line number', adm_note:'Note shown to the customer on the order page',
     adm_settings_hint:'These appear to the customer on the order page after checkout. Type them exactly.',
+    adm_customers:'Customers', adm_cust_hint:'Everyone who created an account, newest first. Read-only: nothing here can be edited.',
+    adm_acc:'Customer', adm_since:'Signed up', adm_ord_count:'Orders', adm_cust_empty:'No accounts yet',
     tile_soon:'Photo coming', loading:'One moment…', error:'Something went wrong', retry:'Try again', offline:'No connection',
     was:'was', save:'Save', eg:'EGP', qty:'Qty', size:'Size', total:'Total',
     back:'Back', close:'Close', menu:'Menu'
