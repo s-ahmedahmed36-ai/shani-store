@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>السلة — SHANI</title>
+<link rel="icon" href="assets/img/logo-mark.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+
+<section class="sec tight">
+  <div class="wrap">
+    <h1 data-i18n="cart_t" style="margin-bottom:clamp(20px,3vw,36px)"></h1>
+    <div id="empty" class="empty hidden">
+      <div class="big" data-i18n="cart_empty"></div>
+      <p class="muted" data-i18n="cart_empty_p"></p>
+      <a class="btn" href="shop.html" style="margin-top:22px" data-i18n="cart_shop"></a>
+    </div>
+    <div class="cart-grid" id="body">
+      <div>
+        <div id="lines"></div>
+        <div class="row" style="margin-top:26px"><a class="link" href="shop.html"><span class="ar">←</span><span data-i18n="cart_continue"></span></a></div>
+      </div>
+      <aside class="summary">
+        <h2 data-i18n="cart_t"></h2>
+        <div class="sum-line"><span data-i18n="cart_sub"></span><span class="num" id="sub"></span></div>
+        <div class="sum-line mut"><span data-i18n="cart_ship"></span><span id="ship"></span></div>
+        <div class="sum-line mut" id="saveRow"><span data-i18n="cart_save"></span><span class="num" id="save" style="color:var(--gold)"></span></div>
+        <div class="sum-total"><span data-i18n="cart_total"></span><span class="num" id="total"></span></div>
+        <p class="hint" data-i18n="cart_bundle"></p>
+        <a class="btn gold wide" href="checkout.html" data-i18n="cart_checkout"></a>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<footer id="ftr"></footer>
+<script type="module">
+import { byId, money, t, lang, renderChrome, reveal, getCart, setQty, removeLine, cartTotals, toast } from './js/core.js';
+renderChrome('');
+const SIZES = ['S','M','L','XL','XXL'];
+function paint(){
+  const c = getCart();
+  document.getElementById('empty').classList.toggle('hidden', c.length > 0);
+  document.getElementById('body').classList.toggle('hidden', c.length === 0);
+  document.getElementById('lines').innerHTML = c.map((l, i) => {
+    const p = byId(l.id);
+    const nm = lang === 'ar' ? p.ar : p.en;
+    const th = p.img ? `<img src="${p.imgSm}" alt="${nm}">` : `<div class="tile olive" style="aspect-ratio:auto;height:100%"><div class="tile-in"><div class="nm" style="font-size:1.1rem">${p.colourAr}</div></div></div>`;
+    const opts = SIZES.map(s => `<option value="${s}" ${s===l.size?'selected':''}>${s}</option>`).join('');
+    return `<div class="line-item">
+      <a class="th" href="product.html?id=${p.id}">${th}</a>
+      <div>
+        <h3><a href="product.html?id=${p.id}">${nm}</a></h3>
+        <div class="meta">${t('size')} <select class="inp" data-size="${i}" style="min-height:34px;height:34px;padding:2px 8px;width:auto;display:inline-block">${opts}</select></div>
+        <div class="ops">
+          <div class="qty"><button type="button" data-dec="${i}">−</button><input type="number" value="${l.qty}" min="1" max="30" data-qty="${i}" inputmode="numeric"><button type="button" data-inc="${i}">+</button></div>
+          <button class="rm" type="button" data-rm="${i}">${t('cart_remove')}</button>
+        </div>
+      </div>
+      <div class="amt num">${money(650 * l.qty)}</div>
+    </div>`;
+  }).join('');
+  const tt = cartTotals();
+  document.getElementById('sub').textContent = money(tt.list);
+  document.getElementById('ship').textContent = tt.free ? t('cart_ship_free') : t('cart_ship_later');
+  document.getElementById('save').textContent = tt.save ? '− ' + money(tt.save) : '—';
+  document.getElementById('total').textContent = money(tt.subtotal);
+}
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-dec]'), i = e.target.closest('[data-inc]'), r = e.target.closest('[data-rm]');
+  const c = getCart();
+  if (d){ const k = +d.dataset.dec; setQty(k, c[k].qty - 1); paint(); }
+  if (i){ const k = +i.dataset.inc; setQty(k, c[k].qty + 1); paint(); }
+  if (r){ removeLine(+r.dataset.rm); paint(); toast(lang==='ar'?'اتشال من السلة':'Removed'); }
+});
+document.addEventListener('change', e => {
+  const s = e.target.closest('[data-size]'); if (!s) return;
+  const c = getCart(); const k = +s.dataset.size;
+  const line = c[k]; if (!line) return;
+  // changing size of a line: merge into an existing line of the same product+size if present
+  const dup = c.findIndex((l,idx) => idx !== k && l.id === line.id && l.size === s.value);
+  if (dup >= 0){ c[dup].qty = Math.min(30, c[dup].qty + line.qty); c.splice(k,1); localStorage.setItem('shani.cart', JSON.stringify(c)); }
+  else { line.size = s.value; localStorage.setItem('shani.cart', JSON.stringify(c)); }
+  paint(); document.dispatchEvent(new CustomEvent('shani:cart'));
+});
+document.addEventListener('input', e => {
+  const q = e.target.closest('[data-qty]'); if (!q) return;
+  setQty(+q.dataset.qty, Math.max(1, Math.min(30, parseInt(q.value||'1',10)))); paint();
+});
+document.addEventListener('shani:lang', paint);
+paint(); reveal();
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تتبع أوردر — SHANI</title>
+<link rel="icon" href="assets/img/logo-mark.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+<section class="sec">
+  <div class="wrap" style="max-width:620px">
+    <h1 data-i18n="track_t"></h1>
+    <p class="lead" style="margin-top:12px" data-i18n="track_p"></p>
+    <form class="form" id="f" style="margin-top:28px">
+      <div class="field"><label for="ref" data-i18n="order_ref"></label><input class="inp" id="ref" dir="ltr" placeholder="SH-000000-XXXXX" required></div>
+      <div class="field"><label for="phone" data-i18n="co_phone"></label><input class="inp" id="phone" inputmode="tel" placeholder="01xxxxxxxxx" required></div>
+      <button class="btn gold wide" type="submit" data-i18n="track_go"></button>
+    </form>
+    <div id="out" style="margin-top:26px"></div>
+  </div>
+</section>
+<footer id="ftr"></footer>
+<script type="module">
+import { t, lang, renderChrome, reveal, sb, hasBackend, money } from './js/core.js';
+renderChrome('track');
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const out = document.getElementById('out');
+  const ref = document.getElementById('ref').value.trim().toUpperCase();
+  const phone = document.getElementById('phone').value.replace(/[^0-9]/g,'');
+  out.innerHTML = `<p class="muted small">${t('loading')}</p>`;
+  try {
+    const c = await sb();
+    const { data, error } = await c.rpc('track_order', { p_ref: ref, p_phone: phone });
+    if (error) throw error;
+    if (!data || !data.order){ out.innerHTML = `<p class="muted">${t('track_nf')}</p>`; return; }
+    const o = data.order;
+    out.innerHTML = `<div class="receipt">
+      <div class="between"><span class="ref num" style="font-weight:600;direction:ltr">${o.ref}</span>
+      <span class="status-pill ${o.status}">${t('st_'+o.status)}</span></div>
+      <div class="sum-line" style="margin-top:14px"><span>${t('order_total')}</span><span class="num">${money(o.total)}</span></div>
+      <p class="hint" style="margin-top:10px">${(data.items||[]).map(i=>`${lang==='ar'?i.title_ar:i.title_en} · ${i.size} × ${i.qty}`).join(' — ')}</p>
+    </div>`;
+  } catch (err){ console.error(err); out.innerHTML = `<p class="muted">${t('error')}</p>`; }
+});
+reveal();
+</script>
+</body>
+</html>

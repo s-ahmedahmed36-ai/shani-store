@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إتمام الطلب — SHANI</title>
+<link rel="icon" href="assets/img/logo-mark.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+
+<section class="sec tight">
+  <div class="wrap">
+    <h1 data-i18n="co_t" style="margin-bottom:clamp(18px,3vw,32px)"></h1>
+    <div class="cart-grid">
+      <form class="form" id="co" novalidate>
+        <div class="panel">
+          <div class="eyebrow gold" data-i18n="co_contact"></div>
+          <div class="form" style="margin-top:16px">
+            <div class="field"><label for="name"><span data-i18n="co_name"></span> <span class="req">*</span></label>
+              <input class="inp" id="name" name="name" autocomplete="name" required></div>
+            <div class="two">
+              <div class="field"><label for="phone"><span data-i18n="co_phone"></span> <span class="req">*</span></label>
+                <input class="inp" id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></div>
+              <div class="field"><label for="email" data-i18n="co_email"></label>
+                <input class="inp" id="email" name="email" type="email" autocomplete="email" dir="ltr"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="eyebrow gold" data-i18n="co_ship"></div>
+          <div class="form" style="margin-top:16px">
+            <div class="field"><label for="city"><span data-i18n="co_city"></span> <span class="req">*</span></label>
+              <input class="inp" id="city" name="city" autocomplete="address-level1" required></div>
+            <div class="field"><label for="addr"><span data-i18n="co_addr"></span> <span class="req">*</span></label>
+              <textarea class="inp" id="addr" name="addr" autocomplete="street-address" required></textarea></div>
+            <div class="field"><label for="notes" data-i18n="co_notes"></label>
+              <textarea class="inp" id="notes" name="notes" data-i18n-ph="co_notes_ph"></textarea></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="eyebrow gold" data-i18n="co_pay"></div>
+          <div class="pay-list" style="margin-top:16px" id="pays"></div>
+          <p class="hint" style="margin-top:14px" data-i18n="co_pay_note"></p>
+        </div>
+
+        <div class="err-txt" id="err"></div>
+      </form>
+
+      <aside class="summary">
+        <h2 data-i18n="order_items"></h2>
+        <div id="items"></div>
+        <div class="sum-line" style="margin-top:12px"><span data-i18n="cart_sub"></span><span class="num" id="sub"></span></div>
+        <div class="sum-line mut"><span data-i18n="cart_ship"></span><span id="ship"></span></div>
+        <div class="sum-total"><span data-i18n="cart_total"></span><span class="num" id="total"></span></div>
+        <button class="btn gold wide" id="place" type="button" form="co" data-i18n="co_place"></button>
+        <p class="hint center" style="margin-top:14px"><a href="account.html" style="border-bottom:1px solid var(--line-2)"><span data-i18n="co_login"></span></a> — <span data-i18n="co_signup_hint"></span></p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<footer id="ftr"></footer>
+<script type="module">
+import { byId, money, t, lang, renderChrome, reveal, getCart, cartTotals, clearCart, toast, sb, hasBackend, currentUser, PHONE_DISPLAY } from './js/core.js';
+import { METHODS } from './js/data.js';
+renderChrome('');
+const T = k => t(k);
+let method = 'instapay';
+
+function paintSummary(){
+  const c = getCart();
+  document.getElementById('items').innerHTML = c.map(l => {
+    const p = byId(l.id); const nm = lang === 'ar' ? p.ar : p.en;
+    return `<div class="sum-line"><span>${nm} <span class="muted tiny">· ${l.size} × ${l.qty}</span></span><span class="num">${money(650*l.qty)}</span></div>`;
+  }).join('');
+  const tt = cartTotals();
+  document.getElementById('sub').textContent = money(tt.list);
+  document.getElementById('ship').textContent = tt.free ? T('cart_ship_free') : T('cart_ship_later');
+  document.getElementById('total').textContent = money(tt.subtotal);
+}
+function paintPays(){
+  document.getElementById('pays').innerHTML = METHODS.concat('none').map(m => {
+    const key = m === 'none' ? 'm_none' : 'm_' + m;
+    return `<label class="pay"><input type="radio" name="pay" value="${m}" ${m===method?'checked':''}>
+      <span><b>${T(key)}</b><small>${T(key + '_s')}</small></span></label>`;
+  }).join('');
+}
+document.addEventListener('change', e => { if (e.target.name === 'pay') method = e.target.value; });
+
+async function prefill(){
+  try {
+    const u = await currentUser();
+    if (!u) return;
+    const md = u.user_metadata || {};
+    if (md.full_name) document.getElementById('name').value = md.full_name;
+    if (md.phone) document.getElementById('phone').value = md.phone;
+    if (u.email) document.getElementById('email').value = u.email;
+  } catch {}
+}
+async function place(){
+  const err = document.getElementById('err');
+  err.textContent = '';
+  const g = id => document.getElementById(id).value.trim();
+  const name = g('name'), phone = g('phone').replace(/[^0-9+]/g,''), city = g('city'), addr = g('addr');
+  if (name.length < 3 || !city || !addr){ err.textContent = T('co_required'); return; }
+  if (!/^01[0125][0-9]{8}$/.test(phone)){ err.textContent = T('co_phone_bad'); return; }
+  const c = getCart();
+  if (!c.length){ location.href = 'cart.html'; return; }
+  if (!hasBackend()){ err.textContent = T('error'); return; }
+  const btn = document.getElementById('place');
+  btn.disabled = true; btn.textContent = T('co_placing');
+  try {
+    const client = await sb();
+    const u = await currentUser();
+    const payload = {
+      customer: { name, phone, email: g('email'), city, address: addr, notes: g('notes'), lang },
+      items: c.map(l => ({ id: l.id, size: l.size, qty: l.qty })),
+      payment_method: method,
+      user_id: u ? u.id : null
+    };
+    const { data, error } = await client.rpc('create_order', { payload });
+    if (error) throw error;
+    const ref = data && (data.ref || data.order_ref);
+    if (!ref) throw new Error('no ref');
+    clearCart();
+    location.href = 'order.html?ref=' + encodeURIComponent(ref);
+  } catch (e){
+    console.error(e);
+    err.textContent = (e && e.message) ? e.message : T('error');
+    btn.disabled = false; btn.textContent = T('co_place');
+  }
+}
+document.getElementById('place').addEventListener('click', place);
+document.addEventListener('shani:lang', () => { paintSummary(); paintPays(); });
+paintSummary(); paintPays(); prefill(); reveal();
+</script>
+</body>
+</html>

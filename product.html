@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHANI</title>
+<link rel="icon" href="assets/img/logo-mark.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+
+<section class="sec tight" style="padding-top:clamp(20px,3vw,36px)">
+  <div class="wrap">
+    <div class="pdp">
+      <div class="pdp-media"><div class="main" id="mainimg"></div></div>
+      <div class="pdp-info">
+        <div class="crumb"><a href="shop.html" style="border-bottom:1px solid var(--line-2)">SHOP</a> <span id="crumb" style="margin-inline-start:8px"></span></div>
+        <h1 id="pname"></h1>
+        <p class="lead" id="psub" style="margin-top:8px;font-size:.98rem"></p>
+        <div class="pdp-price"><b id="pprice" class="num"></b><s id="pwas" class="num"></s><span class="off" id="poff"></span></div>
+
+        <div class="opt-label"><span class="eyebrow" data-i18n="pdp_colour"></span></div>
+        <div class="colours" id="colours"></div>
+
+        <div class="opt-label" style="margin-top:26px"><span class="eyebrow" data-i18n="pdp_size"></span><span class="tiny muted">S — XXL</span></div>
+        <div class="sizes" id="sizes"></div>
+
+        <div class="opt-label" style="margin-top:26px"><span class="eyebrow" data-i18n="pdp_qty"></span><span class="hint" id="tierhint" style="color:var(--gold)"></span></div>
+        <div class="row" style="gap:12px;align-items:center">
+          <div class="qty"><button id="minus" type="button" aria-label="-">−</button><input id="qty" type="number" value="1" min="1" max="30" inputmode="numeric"><button id="plus" type="button" aria-label="+">+</button></div>
+          <span class="small muted" id="unitline"></span>
+        </div>
+        <div class="tiers" id="tiers" style="margin-top:14px"></div>
+
+        <div class="row" style="margin-top:22px;gap:10px">
+          <button class="btn gold" id="add" type="button" style="flex:1 1 200px"></button>
+          <button class="btn ghost" id="buy" type="button" style="flex:1 1 160px"></button>
+        </div>
+
+        <div class="acc">
+          <details open><summary data-i18n="acc_fabric"></summary><div class="body" data-i18n="acc_fabric_b"></div></details>
+          <details><summary data-i18n="acc_size"></summary><div class="body" data-i18n="acc_size_b"></div></details>
+          <details><summary data-i18n="acc_ship"></summary><div class="body" data-i18n="acc_ship_b"></div></details>
+          <details><summary data-i18n="acc_pay"></summary><div class="body" data-i18n="acc_pay_b"></div></details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer id="ftr"></footer>
+<script type="module">
+import { PRODUCTS, byId, SIZES, UNIT, WAS, priceFor, money, t, lang, renderChrome, reveal, addToCart, toast } from './js/core.js';
+renderChrome('shop');
+const id = new URLSearchParams(location.search).get('id') || 'black';
+const p = byId(id) || PRODUCTS[0];
+const nm = () => lang === 'ar' ? p.ar : p.en;
+let size = null, qty = 1;
+
+function paint(){
+  document.title = `${nm()} — SHANI`;
+  const img = p.img ? `<img src="${p.img}" alt="${nm()}">` :
+    `<div class="tile olive" style="aspect-ratio:auto;height:100%"><div class="tile-in"><div class="nm">${p.colourAr}</div><div class="en">${p.colourEn} — Plain</div></div><div class="soon">${t('tile_soon')}</div></div>`;
+  document.getElementById('mainimg').innerHTML = img;
+  document.getElementById('pname').textContent = nm();
+  document.getElementById('psub').textContent = p.line
+    ? (lang === 'ar' ? 'خط محارب — الشعار مطرز على الصدر.' : 'The Mahareb line — the mark embroidered on the chest.')
+    : (lang === 'ar' ? 'سادة بدون شعار.' : 'Plain, no mark.');
+  document.getElementById('pprice').textContent = money(UNIT);
+  document.getElementById('pwas').textContent = money(WAS);
+  document.getElementById('poff').textContent = lang === 'ar' ? `وفّر ${money(WAS-UNIT)}` : `Save ${money(WAS-UNIT)}`;
+  document.getElementById('crumb').textContent = nm();
+  document.getElementById('colours').innerHTML = PRODUCTS.map(c =>
+    `<a href="product.html?id=${c.id}" title="${lang==='ar'?c.ar:c.en}" style="background:${c.hex}" ${c.id===p.id?'aria-current="true"':''}></a>`).join('');
+  document.getElementById('sizes').innerHTML = SIZES.map(s =>
+    `<button class="size" type="button" data-size="${s}" aria-pressed="${size===s}">${s}</button>`).join('');
+  paintTiers();
+  document.getElementById('add').textContent = t('pdp_add');
+  document.getElementById('buy').textContent = t('pdp_buy');
+}
+function paintTiers(){
+  const n = qty;
+  const rows = [[1, UNIT], [2, 1200], [3, 1800]];
+  document.getElementById('tiers').innerHTML = rows.map(([k, v]) => {
+    const on = n === k;
+    return `<div class="t ${on?'on':''}"><span>${k===1?t('pdp_tier1'):k===2?t('pdp_tier2'):t('pdp_tier3')}</span><b class="num">${money(v)}</b></div>`;
+  }).join('') + (n > 3 ? `<div class="t on"><span>${n} ×</span><b class="num">${money(priceFor(n))}</b></div>` : '');
+  const h = document.getElementById('tierhint');
+  h.textContent = n >= 3 ? (lang === 'ar' ? 'شحن مجاني' : 'Free shipping') : '';
+  const u = document.getElementById('unitline');
+  if (u) u.textContent = `${n} × ${money(650)} = ${money(650*n)} → ${money(priceFor(n))}`;
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-size]');
+  if (s){ size = s.dataset.size; document.querySelectorAll('.size').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === size))); }
+});
+document.getElementById('minus').onclick = () => { qty = Math.max(1, qty-1); document.getElementById('qty').value = qty; paintTiers(); };
+document.getElementById('plus').onclick  = () => { qty = Math.min(30, qty+1); document.getElementById('qty').value = qty; paintTiers(); };
+document.getElementById('qty').oninput = (e) => { qty = Math.max(1, Math.min(30, parseInt(e.target.value||'1',10))); paintTiers(); };
+function commit(go){
+  if (!size){ toast(t('pdp_sel_size'), true); document.getElementById('sizes').scrollIntoView({block:'center',behavior:'smooth'}); return; }
+  addToCart(p.id, size, qty);
+  if (go) location.href = 'checkout.html'; else toast(lang==='ar' ? 'اتضاف للسلة' : 'Added to cart');
+}
+document.getElementById('add').onclick = () => commit(false);
+document.getElementById('buy').onclick = () => commit(true);
+document.addEventListener('shani:lang', paint);
+paint(); reveal();
+</script>
+</body>
+</html>

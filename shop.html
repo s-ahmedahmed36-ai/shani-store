@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المتجر — SHANI</title>
+<meta name="description" content="كل قطع شاني: محارب أسود، محارب بيج، نبيتي، أبيض، زيتوني. مقاسات S لـ XXL.">
+<link rel="icon" href="assets/img/logo-mark.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="hdr"></header>
+
+<section class="sec tight" style="padding-top:clamp(28px,4vw,48px)">
+  <div class="wrap">
+    <div class="eyebrow gold" data-i18n="shop_k"></div>
+    <h1 style="margin-top:12px" data-i18n="shop_t"></h1>
+    <p class="lead" style="margin-top:12px;max-width:52ch" data-i18n="shop_p"></p>
+  </div>
+</section>
+
+<div class="wrap"><hr class="rule"></div>
+
+<section class="sec tight">
+  <div class="wrap">
+    <div class="grid p3" id="grid"></div>
+  </div>
+</section>
+
+<section class="sec tight bg-2">
+  <div class="wrap between" style="flex-wrap:wrap">
+    <div>
+      <div class="eyebrow gold" data-i18n="sec_order_k"></div>
+      <h2 style="margin-top:10px" data-i18n="sec_order_t"></h2>
+    </div>
+    <div class="row">
+      <a class="btn gold" href="tel:+201110961213"><span class="num">01110961213</span></a>
+      <a class="btn ghost" href="track.html" data-i18n="nav_track"></a>
+    </div>
+  </div>
+</section>
+
+<footer id="ftr"></footer>
+<script type="module">
+import { PRODUCTS, renderChrome, reveal, money, t, lang } from './js/core.js';
+renderChrome('shop');
+document.getElementById('grid').innerHTML = PRODUCTS.map(p => {
+  const nm = lang === 'ar' ? p.ar : p.en;
+  const img = p.img ? `<img src="${p.imgSm}" alt="${nm}" loading="lazy">` :
+    `<div class="tile olive"><div class="tile-in"><div class="nm">${p.colourAr}</div><div class="en">${p.colourEn} — Plain</div></div><div class="soon">${t('tile_soon')}</div></div>`;
+  return `<a class="card" href="product.html?id=${p.id}" data-rv>
+    <div class="ph">${img}${p.line ? '<span class="badge">محارب</span>' : ''}</div>
+    <div class="info"><div><h3>${nm}</h3><div class="nm"><span class="swatch" style="background:${p.hex}"></span>${p.colourEn}</div></div>
+    <div class="price"><b class="num">${money(650)}</b><s class="num">${money(800)}</s></div></div>
+  </a>`;
+}).join('');
+reveal();
+</script>
+</body>
+</html>
