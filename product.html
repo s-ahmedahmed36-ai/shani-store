@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SHANI</title>
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227v">
+<link rel="stylesheet" href="css/style.css?v=20261227w">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <header id="hdr"></header>
@@ -13,7 +14,7 @@
 <section class="sec tight" style="padding-top:clamp(20px,3vw,36px)">
   <div class="wrap">
     <div class="pdp">
-      <div class="pdp-media"><div class="main" id="mainimg"></div></div>
+      <div class="pdp-media"><div class="main" id="mainimg"></div><span class="mark3d pdp-mark" id="pdpmk" hidden></span></div>
       <div class="pdp-info">
         <div class="crumb"><a href="shop.html" style="border-bottom:1px solid var(--line-2)">SHOP</a> <span id="crumb" style="margin-inline-start:8px"></span></div>
         <h1 id="pname"></h1>
@@ -52,8 +53,9 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { PRODUCTS, byId, SIZES, UNIT, WAS, priceFor, money, t, lang, renderChrome, reveal, addToCart, toast } from './js/core.js?v=20261227x8';
-import { stockMap, leftIn } from './js/db.js?v=20261227x8';
+import { PRODUCTS, byId, SIZES, UNIT, WAS, priceFor, money, t, lang, renderChrome, reveal, addToCart, toast } from './js/core.js?v=20261227x9';
+import { stockMap, leftIn } from './js/db.js?v=20261227x9';
+import { mountMarks } from './js/mark3d.js?v=20261227x9';
 renderChrome('shop');
 const id = new URLSearchParams(location.search).get('id') || 'black';
 const p = byId(id) || PRODUCTS[0];
@@ -123,8 +125,17 @@ function commit(go){
 }
 document.getElementById('add').onclick = () => commit(false);
 document.getElementById('buy').onclick = () => commit(true);
+let mk = null;
+async function paintMark(){
+  const host = document.getElementById('pdpmk');
+  if (!host) return;
+  if (mk){ mk.dispose(); mk = null; }
+  host.hidden = !p.line;                 // a plain garment carries no mark, so it gets no object
+  if (!p.line) return;
+  mk = await mountMarks([host]);
+}
 document.addEventListener('shani:lang', paint);
-paint(); reveal();
+paint(); paintMark(); reveal();
 </script>
 </body>
 </html>

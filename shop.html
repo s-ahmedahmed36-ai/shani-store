@@ -6,7 +6,8 @@
 <title>المتجر — SHANI</title>
 <meta name="description" content="كل قطع شاني: محارب أسود، محارب بيج، نبيتي، أبيض، زيتوني. مقاسات S لـ XXL.">
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227v">
+<link rel="stylesheet" href="css/style.css?v=20261227w">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <header id="hdr"></header>
@@ -42,19 +43,23 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { PRODUCTS, renderChrome, reveal, money, t, lang } from './js/core.js?v=20261227x8';
+import { PRODUCTS, renderChrome, reveal, money, t, lang } from './js/core.js?v=20261227x9';
+import { mountMarks } from './js/mark3d.js?v=20261227x9';
 renderChrome('shop');
 document.getElementById('grid').innerHTML = PRODUCTS.map(p => {
   const nm = lang === 'ar' ? p.ar : p.en;
   const img = p.img ? `<img src="${p.imgSm}" alt="${nm}" loading="lazy">` :
     `<div class="tile olive"><div class="tile-in"><div class="nm">${p.colourAr}</div><div class="en">${p.colourEn} — Plain</div></div><div class="soon">${t('tile_soon')}</div></div>`;
   return `<a class="card" href="product.html?id=${p.id}" data-rv>
-    <div class="ph">${img}${p.line ? '<span class="badge">محارب</span>' : ''}</div>
+    <div class="ph">${img}${p.line ? '<span class="badge">محارب</span><span class="mark3d" data-mark3d></span>' : ''}</div>
     <div class="info"><div><h3>${nm}</h3><div class="nm"><span class="swatch" style="background:${p.hex}"></span>${p.colourEn}</div></div>
     <div class="price"><b class="num">${money(650)}</b><s class="num">${money(800)}</s></div></div>
   </a>`;
 }).join('');
 reveal();
+// the live mark on the cards that carry it: loaded after the page is usable, and only drawn when in view
+if ('requestIdleCallback' in window) requestIdleCallback(() => mountMarks([...document.querySelectorAll('[data-mark3d]')]));
+else setTimeout(() => mountMarks([...document.querySelectorAll('[data-mark3d]')]), 600);
 </script>
 </body>
 </html>
