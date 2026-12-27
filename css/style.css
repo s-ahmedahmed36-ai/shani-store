@@ -368,3 +368,22 @@ html,body{max-width:100%;overflow-x:hidden}
   .hero-title{overflow-wrap:anywhere;word-break:break-word}
   .hero-grid>*{min-width:0}
 }
+
+/* phone: the stage IS the first screen, type over it, garment photo directly beneath */
+@media (max-width:900px){
+  .hero{background:#080706}
+  .hero-grid{display:block;position:relative;min-height:100svh}
+  .hero-img{position:absolute;inset:0;height:100%;aspect-ratio:auto;border-bottom:0}
+  .hero-img .tag{display:none}
+  .hero-copy{position:relative;z-index:2;min-height:100svh;justify-content:flex-end;
+    padding:28px clamp(16px,5vw,24px) 30px;
+    background:linear-gradient(180deg,rgba(8,7,6,0) 34%,rgba(8,7,6,.55) 66%,rgba(8,7,6,.88) 100%)}
+  .hero-copy .hero-title{color:#fff}
+  .hero-copy .hero-title .line2{color:var(--gold)}
+  .hero-copy .hero-sub{color:rgba(255,255,255,.8)}
+  .hero-copy .hero-meta{border-top-color:rgba(255,255,255,.2)}
+  .hero-copy .hero-meta div{color:rgba(255,255,255,.62)}
+  .hero-copy .hero-meta b{color:#fff}
+  .hero-copy .btn.ghost{--fg:#fff;--bd:rgba(255,255,255,.32)}
+  .hero-product{position:relative;aspect-ratio:4/5}
+}
