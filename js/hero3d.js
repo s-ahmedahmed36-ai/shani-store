@@ -1,9 +1,7 @@
-// SHANI — hero stage. Real WebGL geometry (no fake model of the garment):
-// the محارب sword mark, built as geometry, lit gold on the black stage from the ad.
-// If the device or connection can't carry it, we keep the still photograph. Never hang the page.
+// SHANI — hero stage. The محارب mark itself, as one extruded solid (assets/models/mahareb_mark.glb),
+// lit brass on the black stage from the ad. No garment model is invented: the mark is the object.
+// If WebGL or the file fails, the photograph stays. The page never hangs.
 
-// Always try the stage first. We only fall back to the photograph if WebGL genuinely
-// fails to initialise, not because the connection looks slow.
 const CAPABLE = () => {
   try {
     const cv = document.createElement('canvas');
@@ -11,117 +9,76 @@ const CAPABLE = () => {
   } catch { return false; }
 };
 
-function bladeShape(){
-  // outline of the blade in the XY plane, tip up
-  const s = 1;
-  const pts = [];
-  // right edge from base to tip
-  pts.push([0.11*s, -0.95*s], [0.085*s, 0.55*s], [0.055*s, 0.86*s], [0.0, 1.06*s]);
-  // left edge back down
-  pts.push([-0.055*s, 0.86*s], [-0.085*s, 0.55*s], [-0.11*s, -0.95*s]);
-  return pts;
-}
-
 export async function mount(host, opts = {}){
   if (!host || !CAPABLE()) return null;
-  let THREE;
-  try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
-  catch { return null; }
+  let THREE, GLTFLoader;
+  try {
+    THREE = await import('three');
+    ({ GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'));
+  } catch { return null; }
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  } catch (e) { host.classList.remove('is-live'); return null; }
+  } catch { return null; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearAlpha(0);
-  renderer.domElement.setAttribute('aria-hidden', 'true');
   renderer.domElement.className = 'stage-canvas';
+  renderer.domElement.setAttribute('aria-hidden', 'true');
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  cam.position.set(0, 0, 6.4);
+  cam.position.set(0, 0, 7);
 
-  // ---- gold materials ----
-  const gold = new THREE.MeshStandardMaterial({ color: 0xC8A13A, metalness: 1.0, roughness: 0.26 });
-  const goldDark = new THREE.MeshStandardMaterial({ color: 0x8A6C22, metalness: 1.0, roughness: 0.42 });
-  const goldBright = new THREE.MeshStandardMaterial({ color: 0xE8CE7A, metalness: 1.0, roughness: 0.16 });
+  // brass, with a bright rim so the edges catch the light like struck metal
+  const brass = new THREE.MeshStandardMaterial({ color: 0xC8A13A, metalness: 1.0, roughness: 0.11 });
+  scene.add(new THREE.HemisphereLight(0xfff3d6, 0x14100a, 0.5));
+  const key = new THREE.DirectionalLight(0xfff1cf, 3.0); key.position.set(2.6, 3.4, 4.6); scene.add(key);
+  const strip = new THREE.DirectionalLight(0xffffff, 2.2); strip.position.set(-3.4, 0.8, 2.2); scene.add(strip);
+  const rim = new THREE.DirectionalLight(0x9fb4ff, 1.8); rim.position.set(-2.4, -1.6, -3.6); scene.add(rim);
 
-  // ---- lights: warm key, cool rim, soft fill ----
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x120f08, 0.55));
-  const key = new THREE.DirectionalLight(0xfff1cf, 2.6); key.position.set(3.2, 4.2, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9fb4ff, 1.5); rim.position.set(-4, 1.4, -3.4); scene.add(rim);
-  const fill = new THREE.PointLight(0xC8A13A, 8, 12); fill.position.set(-1.6, -2.2, 2.6); scene.add(fill);
+  let mark = null;
+  try {
+    const gltf = await new GLTFLoader().loadAsync(opts.url || 'assets/models/mahareb_mark.glb');
+    mark = gltf.scene;
+  } catch { renderer.dispose(); host.classList.remove('is-live'); return null; }
 
-  const sword = new THREE.Group();
+  mark.traverse(o => { if (o.isMesh){ o.material = brass; o.frustumCulled = false; } });
 
-  // blade (extruded, thin, with bevel for a real edge highlight)
-  const shape = new THREE.Shape();
-  const pts = bladeShape();
-  shape.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
-  shape.closePath();
-  const bladeGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.055, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.016, bevelSegments: 2 });
-  bladeGeo.center();
-  const blade = new THREE.Mesh(bladeGeo, gold);
-  blade.position.y = 0.30;
-  sword.add(blade);
+  // normalise: centre on the origin, 2.4 units wide
+  const box = new THREE.Box3().setFromObject(mark);
+  const size = box.getSize(new THREE.Vector3());
+  const s = 2.4 / Math.max(size.x, 1e-4);
+  mark.scale.setScalar(s);
+  box.setFromObject(mark);
+  mark.position.sub(box.getCenter(new THREE.Vector3()));
 
-  // fuller: a thin bright inlay down the blade
-  const fullerGeo = new THREE.BoxGeometry(0.028, 1.34, 0.012);
-  const fuller = new THREE.Mesh(fullerGeo, goldBright);
-  fuller.position.set(0, 0.36, 0.048);
-  sword.add(fuller);
+  const pivot = new THREE.Group();
+  pivot.add(mark);
+  // the ad's pose: 56° about Z, 12° about Y, -18° about X
+  pivot.rotation.set(-18 * Math.PI / 180, 12 * Math.PI / 180, 56 * Math.PI / 180);
+  scene.add(pivot);
 
-  // crossguard
-  const guardGeo = new THREE.BoxGeometry(1.02, 0.085, 0.13);
-  const guard = new THREE.Mesh(guardGeo, gold);
-  guard.position.y = -0.60;
-  sword.add(guard);
-  // guard tips
-  [-0.52, 0.52].forEach(x => {
-    const t = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 14), goldBright);
-    t.position.set(x, -0.60, 0);
-    sword.add(t);
-  });
+  const sphere = new THREE.Box3().setFromObject(pivot).getBoundingSphere(new THREE.Sphere());
 
-  // grip
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.62, 20), goldDark);
-  grip.position.y = -0.96;
-  sword.add(grip);
-  // grip rings
-  for (let i = 0; i < 4; i++){
-    const r = new THREE.Mesh(new THREE.TorusGeometry(0.070, 0.011, 8, 20), gold);
-    r.rotation.x = Math.PI / 2;
-    r.position.y = -0.72 - i * 0.15;
-    sword.add(r);
-  }
-  // pommel
-  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.105, 22, 16), gold);
-  pommel.position.y = -1.31;
-  sword.add(pommel);
-
-  sword.rotation.z = 0.14;
-  scene.add(sword);
-
-  // ---- sizing ----
   function resize(){
     const r = host.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
-    // frame the whole object with air around it: about 60% of the height, never wider than the frame
-    const vh = 2 * Math.tan((cam.fov * Math.PI / 180) / 2) * cam.position.z;
-    const vw = vh * cam.aspect;
-    const s = Math.min((0.60 * vh) / 2.45, (0.70 * vw) / 1.15);
-    sword.scale.setScalar(Math.max(0.35, s));
+    // frame the whole mark with air: fit both axes
+    const vfov = cam.fov * Math.PI / 180;
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * cam.aspect);
+    const z = Math.max(sphere.radius / Math.sin(vfov / 2), sphere.radius / Math.sin(hfov / 2)) * 1.22;
+    cam.position.z = z;
+    cam.updateProjectionMatrix();
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(host);
 
-  // ---- motion ----
   let raf = 0, visible = true, px = 0, py = 0, tx = 0, ty = 0;
   const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && !raf) loop(); }, { threshold: 0.05 });
   io.observe(host);
@@ -137,17 +94,15 @@ export async function mount(host, opts = {}){
     raf = requestAnimationFrame(loop);
     if (!visible || document.hidden) return;
     const t = (performance.now() - t0) / 1000;
-    // scroll drives the object through space, pointer nudges it
-    const sy = window.scrollY || 0;
-    const travel = Math.min(1, sy / 900);
+    const travel = Math.min(1, (window.scrollY || 0) / 900);
     if (!reduce){
-      sword.rotation.y = Math.sin(t * 0.34) * 0.72 + 0.1 + travel * 0.9;
-      sword.rotation.z = 0.14 - travel * 0.22;
+      pivot.rotation.y = 12 * Math.PI / 180 + Math.sin(t * 0.32) * 0.55 + travel * 0.7;
+      pivot.rotation.z = 56 * Math.PI / 180 - travel * 0.18;
     }
     px += (tx - px) * 0.06; py += (ty - py) * 0.06;
-    sword.rotation.x = -0.06 + py - travel * 0.12;
-    sword.position.x = px * 0.22;
-    sword.position.y = travel * 0.42;
+    pivot.rotation.x = -18 * Math.PI / 180 + py - travel * 0.1;
+    pivot.position.x = px * 0.2;
+    pivot.position.y = travel * 0.3;
     renderer.render(scene, cam);
   }
   loop();
