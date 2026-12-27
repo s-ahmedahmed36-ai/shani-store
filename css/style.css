@@ -477,3 +477,8 @@ h1,h2,h3,.hero-title,.sec-head h2{max-width:100%;overflow-wrap:anywhere;word-bre
 .badge-mark .mark3d{position:static;width:100%;height:100%;aspect-ratio:1;inset:auto}
 .badge-mark .mark3d-cv{width:100%;height:100%;display:block}
 .pdp-mark{position:absolute;top:12px;inset-inline-end:12px;width:76px;height:76px;z-index:3}
+
+/* the mark gets its own panel under the photo instead of floating over it */
+.pdp-plaque{background:var(--ink);margin-top:14px;height:170px;display:grid;place-items:center;position:relative;overflow:hidden}
+.pdp-plaque .mark3d{position:static;width:150px;height:150px;aspect-ratio:1}
+@media (max-width:560px){ .pdp-plaque{height:150px} .pdp-plaque .mark3d{width:132px;height:132px} }

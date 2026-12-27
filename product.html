@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SHANI</title>
 <link rel="icon" href="assets/img/logo-mark.png">
-<link rel="stylesheet" href="css/style.css?v=20261227a1">
+<link rel="stylesheet" href="css/style.css?v=20261227a2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -14,7 +14,7 @@
 <section class="sec tight" style="padding-top:clamp(20px,3vw,36px)">
   <div class="wrap">
     <div class="pdp">
-      <div class="pdp-media"><div class="main" id="mainimg"></div><span class="badge-mark pdp-mark" id="pdpmk" role="img" aria-label="محارب" hidden><span class="mark3d" data-mark3d></span></span></div>
+      <div class="pdp-media"><div class="main" id="mainimg"></div><div class="pdp-plaque" id="pdpmk" role="img" aria-label="محارب" hidden><span class="mark3d" data-mark3d></span></div></div>
       <div class="pdp-info">
         <div class="crumb"><a href="shop.html" style="border-bottom:1px solid var(--line-2)">SHOP</a> <span id="crumb" style="margin-inline-start:8px"></span></div>
         <h1 id="pname"></h1>
@@ -53,9 +53,9 @@
 
 <footer id="ftr"></footer>
 <script type="module">
-import { PRODUCTS, byId, SIZES, UNIT, WAS, priceFor, money, t, lang, renderChrome, reveal, addToCart, toast } from './js/core.js?v=20261227xd';
-import { stockMap, leftIn } from './js/db.js?v=20261227xd';
-import { mountMarks } from './js/mark3d.js?v=20261227xd';
+import { PRODUCTS, byId, SIZES, UNIT, WAS, priceFor, money, t, lang, renderChrome, reveal, addToCart, toast } from './js/core.js?v=20261227xe';
+import { stockMap, leftIn } from './js/db.js?v=20261227xe';
+import { mountMarks } from './js/mark3d.js?v=20261227xe';
 renderChrome('shop');
 const id = new URLSearchParams(location.search).get('id') || 'black';
 const p = byId(id) || PRODUCTS[0];
