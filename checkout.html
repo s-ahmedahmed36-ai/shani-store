@@ -97,7 +97,7 @@ function paintPays(){
       <span><b>${T('m_' + m)}</b><small>${T('m_' + m + '_s')}</small></span></label>`).join('');
   const soon = SOON.map(m => `<label class="pay" style="opacity:.45;cursor:not-allowed">
       <input type="radio" name="pay" value="${m}" disabled>
-      <span><b>${T('m_' + m)}</b><small>${T('m_' + m + '_s')} · ${T('tile_soon')}</small></span></label>`).join('');
+      <span><b>${T('m_' + m)}</b><small>${T('m_' + m + '_s')} · ${lang==='ar'?'قريبًا':'soon'}</small></span></label>`).join('');
   document.getElementById('pays').innerHTML = live + soon;
 }
 document.addEventListener('change', e => { if (e.target.name === 'pay') method = e.target.value; });
