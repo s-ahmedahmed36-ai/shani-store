@@ -2,11 +2,10 @@
 // the محارب sword mark, built as geometry, lit gold on the black stage from the ad.
 // If the device or connection can't carry it, we keep the still photograph. Never hang the page.
 
+// Always try the stage first. We only fall back to the photograph if WebGL genuinely
+// fails to initialise, not because the connection looks slow.
 const CAPABLE = () => {
   try {
-    const c = navigator.connection || {};
-    if (c.saveData) return false;
-    if (/^(slow-2g|2g)$/.test(c.effectiveType || '')) return false;
     const cv = document.createElement('canvas');
     return Boolean(window.WebGLRenderingContext && (cv.getContext('webgl2') || cv.getContext('webgl')));
   } catch { return false; }
@@ -30,7 +29,10 @@ export async function mount(host, opts = {}){
   catch { return null; }
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  } catch (e) { host.classList.remove('is-live'); return null; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearAlpha(0);
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -132,10 +134,17 @@ export async function mount(host, opts = {}){
     raf = requestAnimationFrame(loop);
     if (!visible || document.hidden) return;
     const t = (performance.now() - t0) / 1000;
-    if (!reduce) sword.rotation.y = Math.sin(t * 0.34) * 0.72 + 0.1;
+    // scroll drives the object through space, pointer nudges it
+    const sy = window.scrollY || 0;
+    const travel = Math.min(1, sy / 900);
+    if (!reduce){
+      sword.rotation.y = Math.sin(t * 0.34) * 0.72 + 0.1 + travel * 0.9;
+      sword.rotation.z = 0.14 - travel * 0.22;
+    }
     px += (tx - px) * 0.06; py += (ty - py) * 0.06;
-    sword.rotation.x = -0.06 + py;
+    sword.rotation.x = -0.06 + py - travel * 0.12;
     sword.position.x = px * 0.22;
+    sword.position.y = travel * 0.42;
     renderer.render(scene, cam);
   }
   loop();
