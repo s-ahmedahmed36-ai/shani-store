@@ -17,7 +17,7 @@ export const PRODUCTS = [
   { id:'white',  ar:'أبيض',        en:'White',          line:false, colourAr:'أبيض',  colourEn:'White',
     hex:'#F2F1ED', img:'assets/img/white.jpg',  imgSm:'assets/img/white-sm.jpg' },
   { id:'olive',  ar:'زيتوني',      en:'Olive',          line:false, colourAr:'زيتوني',colourEn:'Olive',
-    hex:'#5B5C46', img:null, imgSm:null, tile:true }
+    hex:'#5B5C46', img:'assets/img/olive.jpg', imgSm:'assets/img/olive-sm.jpg' }
 ];
 
 export const byId = id => PRODUCTS.find(p => p.id === id) || null;
